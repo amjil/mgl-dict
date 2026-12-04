@@ -44,3 +44,12 @@ config :phoenix,
 config :mdictionary,
   open_admin: true,
   trust_header_auth: true
+
+# Mgl ID is stubbed through Req.Test (see test/support/mgl_id_stub.ex).
+config :mdictionary, Mdictionary.MglId,
+  enabled: true,
+  issuer: "http://mgl-id.test",
+  client_id: "mdictionary-test-client",
+  client_secret: "mdictionary-test-secret",
+  redirect_uri: "http://localhost:4002/oauth/callback",
+  req_options: [plug: {Req.Test, Mdictionary.MglId}, retry: false]

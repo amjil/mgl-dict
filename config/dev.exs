@@ -89,6 +89,8 @@ config :phoenix_live_view,
   enable_expensive_runtime_checks: true
 
 # Local development: allow header-based identity and the open-admin bypass.
+# The open-admin bypass is switched off when Mgl ID sign-in is enabled
+# (MGL_ID_ENABLED=true) so the real login flow can be exercised.
 config :mdictionary,
-  open_admin: true,
+  open_admin: System.get_env("MGL_ID_ENABLED") not in ~w(true 1),
   trust_header_auth: true

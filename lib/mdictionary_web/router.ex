@@ -35,6 +35,11 @@ defmodule MdictionaryWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+
+    # Admin sign-in with Mgl ID (OIDC Authorization Code + PKCE)
+    get "/auth/mgl", MglAuthController, :start
+    get "/oauth/callback", MglAuthController, :callback
+    delete "/auth/logout", MglAuthController, :logout
   end
 
   scope "/admin", MdictionaryWeb do

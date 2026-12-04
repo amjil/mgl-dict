@@ -31,6 +31,40 @@ if ime_base_url = System.get_env("MGL_IME_BASE_URL") do
   config :mdictionary, :ime_base_url, ime_base_url
 end
 
+# Mgl ID OIDC. Only override defaults when explicitly configured so
+# dev/test config keeps working without MGL_ID_* variables.
+if System.get_env("MGL_ID_ENABLED") || System.get_env("MGL_ID_CLIENT_ID") do
+  mgl_enabled? = System.get_env("MGL_ID_ENABLED", "false") in ~w(true 1)
+  mgl_client_id = System.get_env("MGL_ID_CLIENT_ID")
+  mgl_client_secret = System.get_env("MGL_ID_CLIENT_SECRET")
+
+  if mgl_enabled? and mgl_client_id in [nil, ""] do
+    raise "MGL_ID_ENABLED is true but MGL_ID_CLIENT_ID is missing"
+  end
+
+  if mgl_enabled? and mgl_client_secret in [nil, ""] do
+    raise "MGL_ID_ENABLED is true but MGL_ID_CLIENT_SECRET is missing"
+  end
+
+  mgl_opts =
+    [
+      enabled: mgl_enabled?,
+      issuer: System.get_env("MGL_ID_ISSUER"),
+      client_id: mgl_client_id,
+      client_secret: mgl_client_secret,
+      redirect_uri: System.get_env("MGL_ID_REDIRECT_URI"),
+      scopes: System.get_env("MGL_ID_SCOPES")
+    ]
+    |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+
+  config :mdictionary, Mdictionary.MglId, mgl_opts
+end
+
+# "sub:role,sub:role" with role = manage | review.
+if admins = System.get_env("MGL_ID_ADMINS") do
+  config :mdictionary, :mgl_id_admins, Mdictionary.Accounts.AdminGrants.parse(admins)
+end
+
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||

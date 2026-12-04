@@ -17,6 +17,22 @@ config :mdictionary,
   mgl_web_ime_path: Path.expand("../../../../js/mgl-web-ime.js", __DIR__),
   ime_base_url: "http://dev1:3003"
 
+# Mgl ID (mgl-id) OIDC login for /admin. Credentials come from MGL_ID_* in runtime.exs.
+config :mdictionary, Mdictionary.MglId,
+  enabled: false,
+  issuer: "http://100.64.0.8:4004",
+  client_id: nil,
+  client_secret: nil,
+  # nil = "<endpoint url>/oauth/callback"
+  redirect_uri: nil,
+  scopes: "openid profile email"
+
+# Mgl ID subject => "manage" | "review". Override with MGL_ID_ADMINS="sub:role,sub:role".
+config :mdictionary, :mgl_id_admins, %{}
+
+# Unauthenticated /admin requests are sent here.
+config :mdictionary, :admin_login_url, "/auth/mgl"
+
 config :mdictionary, Oban,
   repo: Mdictionary.Repo,
   queues: [default: 10, import: 5, search: 5],
