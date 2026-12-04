@@ -252,6 +252,12 @@ defmodule MdictionaryWeb.MnLabels do
 
   def audit_action("entry.approved"), do: "ᠦᠭᠡ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"
   def audit_action("entry.rejected"), do: "ᠦᠭᠡ ᠪᠤᠴᠠᠭᠠᠭᠰᠠᠨ"
+  def audit_action("written_form.approved"), do: "ᠪᠢᠴᠢᠯᠭᠡ ᠬᠡᠯᠪᠡᠷᠢ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"
+  def audit_action("morphological_form.approved"), do: "ᠦᠭᠡ ᠶᠢᠨ ᠬᠡᠯᠪᠡᠷᠢ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"
+  def audit_action("pronunciation.approved"), do: "ᠳᠠᠭᠤᠳᠠᠯᠭ᠎ᠠ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"
+  def audit_action("example.approved"), do: "ᠵᠢᠰᠢᠶ᠎ᠡ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"
+  def audit_action("etymology.approved"), do: "ᠢᠵᠠᠭᠤᠷ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"
+  def audit_action("lexical_relation.approved"), do: "ᠬᠣᠯᠪᠣᠭ᠎ᠠ ᠦᠭᠡ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"
   def audit_action("import.batch_created"), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠦᠦᠰᠬᠡᠭᠰᠡᠨ"
   def audit_action("import.batch_validated"), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠰᠢᠯᠭᠠᠭᠰᠠᠨ"
   def audit_action("import.batch_committed"), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠭᠦᠢᠴᠡᠳᠬᠡᠭᠰᠡᠨ"
@@ -264,6 +270,12 @@ defmodule MdictionaryWeb.MnLabels do
       {"ᠪᠦᠭᠦᠳᠡ", ""},
       {"ᠦᠭᠡ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ", "entry.approved"},
       {"ᠦᠭᠡ ᠪᠤᠴᠠᠭᠠᠭᠰᠠᠨ", "entry.rejected"},
+      {"ᠪᠢᠴᠢᠯᠭᠡ ᠬᠡᠯᠪᠡᠷᠢ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ", "written_form.approved"},
+      {"ᠦᠭᠡ ᠶᠢᠨ ᠬᠡᠯᠪᠡᠷᠢ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ", "morphological_form.approved"},
+      {"ᠳᠠᠭᠤᠳᠠᠯᠭ᠎ᠠ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ", "pronunciation.approved"},
+      {"ᠵᠢᠰᠢᠶ᠎ᠡ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ", "example.approved"},
+      {"ᠢᠵᠠᠭᠤᠷ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ", "etymology.approved"},
+      {"ᠬᠣᠯᠪᠣᠭ᠎ᠠ ᠦᠭᠡ ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ", "lexical_relation.approved"},
       {"ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠦᠦᠰᠬᠡᠭᠰᠡᠨ", "import.batch_created"},
       {"ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠰᠢᠯᠭᠠᠭᠰᠠᠨ", "import.batch_validated"},
       {"ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠭᠦᠢᠴᠡᠳᠬᠡᠭᠰᠡᠨ", "import.batch_committed"},
@@ -272,6 +284,12 @@ defmodule MdictionaryWeb.MnLabels do
   end
 
   def resource_type("lexicon_entry"), do: "ᠦᠭᠡ"
+  def resource_type("written_form"), do: "ᠪᠢᠴᠢᠯᠭᠡ ᠬᠡᠯᠪᠡᠷᠢ"
+  def resource_type("morphological_form"), do: "ᠦᠭᠡ ᠶᠢᠨ ᠬᠡᠯᠪᠡᠷᠢ"
+  def resource_type("pronunciation"), do: "ᠳᠠᠭᠤᠳᠠᠯᠭ᠎ᠠ"
+  def resource_type("example"), do: "ᠵᠢᠰᠢᠶ᠎ᠡ"
+  def resource_type("etymology"), do: "ᠢᠵᠠᠭᠤᠷ"
+  def resource_type("lexical_relation"), do: "ᠬᠣᠯᠪᠣᠭ᠎ᠠ ᠦᠭᠡ"
   def resource_type("import_batch"), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ"
   def resource_type("search_index"), do: "ᠬᠠᠶᠢᠯᠲᠠ ᠶᠢᠨ ᠵᠠᠭᠠᠭᠴᠢ"
   def resource_type(other) when is_binary(other), do: other

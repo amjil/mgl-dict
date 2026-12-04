@@ -166,6 +166,10 @@ defmodule MdictionaryWeb.Admin.EntryFormLive do
     add_lemma_child(socket, &Lexicon.add_written_form/2, params)
   end
 
+  def handle_event("approve_written_form", %{"id" => id}, socket) do
+    approve_child(socket, &Lexicon.approve_written_form/2, id)
+  end
+
   def handle_event("delete_written_form", %{"id" => id}, socket) do
     delete_child(socket, &Lexicon.delete_written_form/2, id)
   end
@@ -332,7 +336,7 @@ defmodule MdictionaryWeb.Admin.EntryFormLive do
   end
 
   defp approve_child(socket, approve_fun, id) do
-    case approve_fun.(id, entry_id: socket.assigns.entry.id) do
+    case approve_fun.(id, entry_id: socket.assigns.entry.id, actor_id: actor_id(socket)) do
       {:ok, _} -> {:noreply, socket |> put_flash(:info, "ᠪᠠᠲᠤᠯᠠᠭᠳᠠᠯ᠎ᠠ") |> reload_entry()}
       {:error, _} -> {:noreply, put_flash(socket, :error, "ᠪᠠᠲᠤᠯᠠᠵᠤ ᠴᠢᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ")}
     end

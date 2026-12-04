@@ -5,10 +5,13 @@ defmodule MdictionaryWeb.Api.V1.MorphologyController do
 
   alias Mdictionary.Search
 
+  import MdictionaryWeb.Api.AdminParams, only: [parse_positive_int: 2]
+
   def lookup(conn, params) do
     form = Map.get(params, "form", "")
+    limit = params |> Map.get("limit", "20") |> parse_positive_int(20)
 
-    with {:ok, result} <- Search.morphology_lookup(form) do
+    with {:ok, result} <- Search.morphology_lookup(form, limit: limit) do
       json(conn, result)
     end
   end

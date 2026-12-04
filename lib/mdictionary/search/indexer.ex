@@ -214,7 +214,9 @@ defmodule Mdictionary.Search.Indexer do
     ]
 
     variants =
-      Enum.map(lemma.written_forms || [], fn %WrittenForm{} = w ->
+      (lemma.written_forms || [])
+      |> Enum.filter(&(&1.review_status == "approved"))
+      |> Enum.map(fn %WrittenForm{} = w ->
         Map.merge(base, %{
           form_text: w.form_text,
           search_key: w.search_key,

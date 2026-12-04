@@ -3,6 +3,8 @@ defmodule Mdictionary.Lexicon.Children do
 
   import Ecto.Query
 
+  alias Mdictionary.Audit
+
   alias Mdictionary.Lexicon.{
     Definition,
     Entry,
@@ -68,22 +70,29 @@ defmodule Mdictionary.Lexicon.Children do
   ## Written forms
 
   def add_written_form(lemma_id, attrs) do
-    attrs = Support.stringify_keys(attrs) |> Map.put("lemma_id", lemma_id)
+    attrs =
+      attrs
+      |> Support.stringify_keys()
+      |> Map.put("lemma_id", lemma_id)
+      |> Map.put("review_status", "pending")
 
     Support.transact(fn ->
-      with {:ok, lemma} <- Support.fetch_record(Lemma, lemma_id),
-           {:ok, form} <- %WrittenForm{} |> WrittenForm.changeset(attrs) |> Repo.insert(),
-           {:ok, _job} <- Indexer.enqueue_entry(lemma.entry_id) do
+      with {:ok, _lemma} <- Support.fetch_record(Lemma, lemma_id),
+           {:ok, form} <- %WrittenForm{} |> WrittenForm.changeset(attrs) |> Repo.insert() do
         {:ok, form}
       end
     end)
+  end
+
+  def approve_written_form(id, opts \\ []) do
+    approve_lemma_child(WrittenForm, "written_form", id, Keyword.put(opts, :reindex?, true))
   end
 
   def delete_written_form(id, opts \\ []) do
     expected_entry_id = Keyword.get(opts, :entry_id)
 
     Support.transact(fn ->
-      with {:ok, form} <- Support.fetch_record(WrittenForm, id),
+      with {:ok, form} <- lock_record(WrittenForm, id),
            {:ok, lemma} <- Support.fetch_record(Lemma, form.lemma_id),
            :ok <- Support.verify_entry_ownership(lemma.entry_id, expected_entry_id),
            {:ok, deleted} <- Repo.delete(form),
@@ -114,25 +123,19 @@ defmodule Mdictionary.Lexicon.Children do
   end
 
   def approve_morphological_form(id, opts \\ []) do
-    expected_entry_id = Keyword.get(opts, :entry_id)
-
-    Support.transact(fn ->
-      with {:ok, form} <- Support.fetch_record(MorphologicalForm, id),
-           {:ok, lemma} <- Support.fetch_record(Lemma, form.lemma_id),
-           :ok <- Support.verify_entry_ownership(lemma.entry_id, expected_entry_id),
-           {:ok, form} <-
-             form |> MorphologicalForm.changeset(%{review_status: "approved"}) |> Repo.update(),
-           {:ok, _job} <- Indexer.enqueue_entry(lemma.entry_id) do
-        {:ok, form}
-      end
-    end)
+    approve_lemma_child(
+      MorphologicalForm,
+      "morphological_form",
+      id,
+      Keyword.put(opts, :reindex?, true)
+    )
   end
 
   def delete_morphological_form(id, opts \\ []) do
     expected_entry_id = Keyword.get(opts, :entry_id)
 
     Support.transact(fn ->
-      with {:ok, form} <- Support.fetch_record(MorphologicalForm, id),
+      with {:ok, form} <- lock_record(MorphologicalForm, id),
            {:ok, lemma} <- Support.fetch_record(Lemma, form.lemma_id),
            :ok <- Support.verify_entry_ownership(lemma.entry_id, expected_entry_id),
            {:ok, deleted} <- Repo.delete(form),
@@ -158,15 +161,7 @@ defmodule Mdictionary.Lexicon.Children do
   end
 
   def approve_pronunciation(id, opts \\ []) do
-    expected_entry_id = Keyword.get(opts, :entry_id)
-
-    with {:ok, pron} <- Support.fetch_record(Pronunciation, id),
-         {:ok, lemma} <- Support.fetch_record(Lemma, pron.lemma_id),
-         :ok <- Support.verify_entry_ownership(lemma.entry_id, expected_entry_id) do
-      pron
-      |> Ecto.Changeset.change(review_status: "approved")
-      |> Repo.update()
-    end
+    approve_lemma_child(Pronunciation, "pronunciation", id, opts)
   end
 
   def delete_pronunciation(id, opts \\ []) do
@@ -204,7 +199,7 @@ defmodule Mdictionary.Lexicon.Children do
     end
   end
 
-  def approve_example(id, opts \\ []), do: approve_entry_child(Example, id, opts)
+  def approve_example(id, opts \\ []), do: approve_entry_child(Example, "example", id, opts)
   def delete_example(id, opts \\ []), do: delete_entry_child(Example, id, opts)
 
   def add_etymology(entry_id, attrs) do
@@ -221,7 +216,7 @@ defmodule Mdictionary.Lexicon.Children do
     |> Repo.insert()
   end
 
-  def approve_etymology(id, opts \\ []), do: approve_entry_child(Etymology, id, opts)
+  def approve_etymology(id, opts \\ []), do: approve_entry_child(Etymology, "etymology", id, opts)
   def delete_etymology(id, opts \\ []), do: delete_entry_child(Etymology, id, opts)
 
   def add_relation(source_entry_id, attrs) do
@@ -241,12 +236,12 @@ defmodule Mdictionary.Lexicon.Children do
   def approve_relation(id, opts \\ []) do
     expected_entry_id = Keyword.get(opts, :entry_id)
 
-    with {:ok, relation} <- Support.fetch_record(LexicalRelation, id),
-         :ok <- Support.verify_relation_ownership(relation, expected_entry_id) do
-      relation
-      |> Ecto.Changeset.change(review_status: "approved")
-      |> Repo.update()
-    end
+    Support.transact(fn ->
+      with {:ok, relation} <- lock_record(LexicalRelation, id),
+           :ok <- Support.verify_relation_ownership(relation, expected_entry_id) do
+        finalize_child_approval(relation, "lexical_relation", relation.source_entry_id, opts)
+      end
+    end)
   end
 
   def delete_relation(id, opts \\ []) do
@@ -258,14 +253,78 @@ defmodule Mdictionary.Lexicon.Children do
     end
   end
 
-  defp approve_entry_child(schema, id, opts) do
+  ## Private helpers
+
+  defp approve_lemma_child(schema, resource_type, id, opts) do
+    expected_entry_id = Keyword.get(opts, :entry_id)
+    reindex? = Keyword.get(opts, :reindex?, false)
+
+    Support.transact(fn ->
+      with {:ok, record} <- lock_record(schema, id),
+           {:ok, lemma} <- Support.fetch_record(Lemma, record.lemma_id),
+           :ok <- Support.verify_entry_ownership(lemma.entry_id, expected_entry_id),
+           {:ok, updated} <-
+             finalize_child_approval(record, resource_type, lemma.entry_id, opts),
+           {:ok, _job} <- maybe_enqueue_index(lemma.entry_id, reindex?) do
+        {:ok, updated}
+      end
+    end)
+  end
+
+  defp approve_entry_child(schema, resource_type, id, opts) do
     expected_entry_id = Keyword.get(opts, :entry_id)
 
-    with {:ok, record} <- Support.fetch_record(schema, id),
-         :ok <- Support.verify_entry_ownership(record.entry_id, expected_entry_id) do
-      record
-      |> Ecto.Changeset.change(review_status: "approved")
-      |> Repo.update()
+    Support.transact(fn ->
+      with {:ok, record} <- lock_record(schema, id),
+           :ok <- Support.verify_entry_ownership(record.entry_id, expected_entry_id) do
+        finalize_child_approval(record, resource_type, record.entry_id, opts)
+      end
+    end)
+  end
+
+  # Only pending child records may transition to approved; writes audit log atomically.
+  defp finalize_child_approval(
+         %{review_status: "pending"} = record,
+         resource_type,
+         entry_id,
+         opts
+       ) do
+    actor_id = Validators.normalize_uuid(Keyword.get(opts, :actor_id))
+    comment = clean_comment(Keyword.get(opts, :comment))
+
+    metadata =
+      %{entry_id: entry_id}
+      |> then(&if(comment, do: Map.put(&1, :comment, comment), else: &1))
+
+    with {:ok, updated} <-
+           record
+           |> Ecto.Changeset.change(review_status: "approved")
+           |> Repo.update(),
+         {:ok, _audit} <-
+           Audit.log("#{resource_type}.approved",
+             actor_id: actor_id,
+             resource_type: resource_type,
+             resource_id: updated.id,
+             metadata: metadata
+           ) do
+      {:ok, updated}
+    end
+  end
+
+  defp finalize_child_approval(_record, _resource_type, _entry_id, _opts) do
+    {:error, :invalid_status}
+  end
+
+  defp maybe_enqueue_index(entry_id, true), do: Indexer.enqueue_entry(entry_id)
+  defp maybe_enqueue_index(_entry_id, false), do: {:ok, nil}
+
+  defp lock_record(schema, id) do
+    with {:ok, uuid} <- Validators.cast_uuid(id),
+         record when not is_nil(record) <-
+           from(r in schema, where: r.id == ^uuid, lock: "FOR UPDATE") |> Repo.one() do
+      {:ok, record}
+    else
+      _ -> {:error, :not_found}
     end
   end
 
@@ -298,4 +357,13 @@ defmodule Mdictionary.Lexicon.Children do
       attrs
     end
   end
+
+  defp clean_comment(text) when is_binary(text) do
+    case String.trim(text) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp clean_comment(_), do: nil
 end

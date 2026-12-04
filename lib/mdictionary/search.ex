@@ -58,7 +58,7 @@ defmodule Mdictionary.Search do
 
       ranked =
         []
-        |> maybe_exact_document_matches(original, nfc, key, match)
+        |> maybe_exact_document_matches(original, nfc, key, match, limit)
         |> maybe_prefix_matches(nfc, key, match, limit)
         |> maybe_definition_matches(
           original,
@@ -79,17 +79,18 @@ defmodule Mdictionary.Search do
   end
 
   @doc """
-  Look up registered morphological forms.
+  Look up registered morphological forms with bounded limit and `has_more` metadata.
 
   Returns multiple ranked candidates; never forces a single result.
   """
-  def morphology_lookup(form_text) do
+  def morphology_lookup(form_text, opts \\ []) do
     with :ok <- MongolianText.validate_text(form_text) do
+      limit = opts |> Keyword.get(:limit, @default_limit) |> clamp_limit()
       original = String.trim(form_text)
       key = MongolianText.to_search_key(original)
 
       # Query only the indexed search_key column (exact/nfc forms always share the same search_key).
-      candidates =
+      rows =
         from(m in MorphologicalForm,
           join: l in Lemma,
           on: l.id == m.lemma_id,
@@ -100,7 +101,8 @@ defmodule Mdictionary.Search do
           where: is_nil(e.deleted_at) and e.status == "published",
           where: m.review_status == "approved",
           where: m.search_key == ^key,
-          order_by: [desc: m.confidence, asc: m.inserted_at],
+          order_by: [desc: m.confidence, asc: m.inserted_at, asc: m.id],
+          limit: ^(limit + 1),
           select: %{
             entry_id: e.id,
             lemma: l.lemma_text,
@@ -115,6 +117,12 @@ defmodule Mdictionary.Search do
           }
         )
         |> Repo.all()
+
+      has_more = length(rows) > limit
+
+      candidates =
+        rows
+        |> Enum.take(limit)
         |> Enum.map(fn row ->
           Map.update!(row, :confidence, fn
             nil -> nil
@@ -123,19 +131,36 @@ defmodule Mdictionary.Search do
           end)
         end)
 
-      {:ok, %{data: candidates}}
+      {:ok, %{data: candidates, meta: %{has_more: has_more}}}
     end
   end
 
   defp validate_match(match) when match in @valid_matches, do: :ok
   defp validate_match(_), do: {:error, :invalid_match}
 
-  # Single indexed query on search_documents covering lemma (exact/nfc/search_key), variant, and morphology.
-  defp maybe_exact_document_matches(acc, original, nfc, key, match)
+  # Single indexed query on search_documents joined with published lexicon_entries.
+  # Prioritizes lemma -> variant -> morphology in SQL before applying the fetch limit.
+  defp maybe_exact_document_matches(acc, original, nfc, key, match, limit)
        when match in ["auto", "exact"] do
+    fetch_limit = query_fetch_limit(limit)
+
     rows =
       from(sd in SearchDocument,
+        join: e in Entry,
+        on: e.id == sd.entry_id,
+        where: e.status == "published" and is_nil(e.deleted_at),
         where: sd.search_key == ^key,
+        order_by: [
+          asc:
+            fragment(
+              "CASE ? WHEN 'lemma' THEN 1 WHEN 'variant' THEN 2 WHEN 'morphology' THEN 3 ELSE 4 END",
+              sd.match_kind
+            ),
+          asc: sd.lemma_text,
+          asc: sd.entry_id,
+          asc: sd.id
+        ],
+        limit: ^fetch_limit,
         select: {
           sd.entry_id,
           sd.lemma_text,
@@ -181,7 +206,7 @@ defmodule Mdictionary.Search do
     acc ++ hits
   end
 
-  defp maybe_exact_document_matches(acc, _, _, _, _), do: acc
+  defp maybe_exact_document_matches(acc, _, _, _, _, _), do: acc
 
   defp maybe_prefix_matches(acc, nfc, key, match, limit) when match in ["auto", "prefix"] do
     if unique_entry_count(acc) > limit do
@@ -192,6 +217,9 @@ defmodule Mdictionary.Search do
 
       base_query =
         from(sd in SearchDocument,
+          join: e in Entry,
+          on: e.id == sd.entry_id,
+          where: e.status == "published" and is_nil(e.deleted_at),
           where: sd.match_kind == "lemma" and sd.search_key != ^key,
           order_by: [asc: sd.lemma_text, asc: sd.entry_id],
           limit: ^fetch_limit,

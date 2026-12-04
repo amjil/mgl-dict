@@ -488,7 +488,8 @@ defmodule Mdictionary.Lexicon.Entries do
           Enum.map(entry.lemmas, fn lemma ->
             %{
               lemma
-              | morphological_forms: Enum.filter(lemma.morphological_forms, &approved?/1),
+              | written_forms: Enum.filter(lemma.written_forms, &approved?/1),
+                morphological_forms: Enum.filter(lemma.morphological_forms, &approved?/1),
                 pronunciations: Enum.filter(lemma.pronunciations, &approved?/1)
             }
           end)

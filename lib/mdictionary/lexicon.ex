@@ -50,6 +50,7 @@ defmodule Mdictionary.Lexicon do
   defdelegate public_relations_for(entry_id, type \\ nil), to: Children
 
   defdelegate add_written_form(lemma_id, attrs), to: Children
+  defdelegate approve_written_form(id, opts \\ []), to: Children
   defdelegate delete_written_form(id, opts \\ []), to: Children
 
   defdelegate add_morphological_form(lemma_id, attrs), to: Children

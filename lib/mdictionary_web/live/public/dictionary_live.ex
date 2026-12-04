@@ -172,8 +172,8 @@ defmodule MdictionaryWeb.Public.DictionaryLive do
 
       morph_candidates =
         if match == "auto" do
-          case Search.morphology_lookup(q) do
-            {:ok, %{data: list}} -> Enum.take(list, 6)
+          case Search.morphology_lookup(q, limit: 6) do
+            {:ok, %{data: list}} -> list
             {:error, _} -> []
           end
         else

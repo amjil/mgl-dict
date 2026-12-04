@@ -306,16 +306,28 @@ defmodule MdictionaryWeb.Admin.EntryFormComponents do
         <div class="mn-card-head">{w.form_text}</div>
         <div class="mn-card-meta">
           <span class="mn-badge">{MnLabels.written_form_type(w.form_type)}</span>
+          <.mn_status_badge status={w.review_status} kind={:review} />
         </div>
-        <button
-          type="button"
-          class="mn-btn mn-btn-subtle"
-          phx-click="delete_written_form"
-          phx-value-id={w.id}
-          data-confirm="ᠤᠰᠠᠳᠬᠠᠬᠤ ᠤᠤ᠃"
-        >
-          ᠤᠰᠠᠳᠬᠠᠬᠤ
-        </button>
+        <div class="mn-admin-actions">
+          <button
+            :if={w.review_status != "approved"}
+            type="button"
+            class="mn-btn mn-btn-primary"
+            phx-click="approve_written_form"
+            phx-value-id={w.id}
+          >
+            ᠪᠠᠲᠤᠯᠠᠬᠤ
+          </button>
+          <button
+            type="button"
+            class="mn-btn mn-btn-subtle"
+            phx-click="delete_written_form"
+            phx-value-id={w.id}
+            data-confirm="ᠤᠰᠠᠳᠬᠠᠬᠤ ᠤᠤ᠃"
+          >
+            ᠤᠰᠠᠳᠬᠠᠬᠤ
+          </button>
+        </div>
       </div>
 
       <form id="written-form" phx-submit="add_written_form" class="mn-form-col">

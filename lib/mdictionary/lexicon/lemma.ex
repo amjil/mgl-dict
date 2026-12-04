@@ -37,6 +37,10 @@ defmodule Mdictionary.Lexicon.Lemma do
     |> unique_constraint([:entry_id, :language_code, :script_code, :lemma_text],
       name: :lemmas_entry_lang_script_text_index
     )
+    |> unique_constraint(:is_primary,
+      name: :lemmas_one_primary_per_language_script,
+      message: "already has a primary lemma for this language and script"
+    )
   end
 
   defp put_text_fields(changeset) do

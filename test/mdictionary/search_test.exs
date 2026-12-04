@@ -180,8 +180,18 @@ defmodule Mdictionary.SearchTest do
     refute Enum.any?(data, &(&1.id == entry.id))
   end
 
-  test "adding and deleting written forms enqueues index updates", %{entry: entry, lemma: lemma} do
+  test "written forms require approval before entering search and enqueue updates on approve/delete",
+       %{entry: entry, lemma: lemma} do
     {:ok, wf} = Lexicon.add_written_form(lemma.id, %{form_text: "ᠮᠣᠷᠢ᠎ᠠ", form_type: "variant"})
+    assert wf.review_status == "pending"
+    {:ok, _} = Indexer.index_entry(entry.id)
+
+    # Pending written forms must never appear in public search
+    {:ok, %{data: pending_hits}} = Search.search("ᠮᠣᠷᠢ᠎ᠠ")
+    refute Enum.any?(pending_hits, &(&1.id == entry.id))
+
+    {:ok, approved} = Lexicon.approve_written_form(wf.id)
+    assert approved.review_status == "approved"
     assert_enqueued(worker: IndexEntry, args: %{"entry_id" => entry.id})
     {:ok, _} = Indexer.index_entry(entry.id)
 

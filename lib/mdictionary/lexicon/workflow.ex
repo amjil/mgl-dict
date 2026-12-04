@@ -17,7 +17,8 @@ defmodule Mdictionary.Lexicon.Workflow do
     LexicalRelation,
     Pronunciation,
     ReviewTask,
-    Support
+    Support,
+    WrittenForm
   }
 
   alias Mdictionary.Quality
@@ -266,12 +267,17 @@ defmodule Mdictionary.Lexicon.Workflow do
       from(p in Pronunciation, where: p.lemma_id in ^lemma_ids and p.review_status == "pending")
       |> repo.update_all(set: approve)
 
+    {written_forms, _} =
+      from(w in WrittenForm, where: w.lemma_id in ^lemma_ids and w.review_status == "pending")
+      |> repo.update_all(set: approve)
+
     {:ok,
      %{
        examples: examples,
        etymologies: etymologies,
        relations: relations,
-       pronunciations: pronunciations
+       pronunciations: pronunciations,
+       written_forms: written_forms
      }}
   end
 
