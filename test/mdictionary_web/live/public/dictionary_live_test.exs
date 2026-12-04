@@ -29,7 +29,9 @@ defmodule MdictionaryWeb.Public.DictionaryLiveTest do
       })
 
     mori_lemma = Lexicon.primary_lemma(mori)
-    {:ok, _} = Lexicon.add_written_form(mori_lemma.id, %{form_text: "ᠮᠣᠷᠢᠨ", form_type: "variant"})
+
+    {:ok, _} =
+      Lexicon.add_written_form(mori_lemma.id, %{form_text: "ᠮᠣᠷᠢᠨ", form_type: "variant"})
 
     {:ok, morph} =
       Lexicon.add_morphological_form(mori_lemma.id, %{

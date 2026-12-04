@@ -153,7 +153,11 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
 
         <input type="hidden" name="search[match]" value={@match} />
 
-        <div class="pub-mode-bar" role="tablist" aria-label="ᠬᠠᠶᠢᠯᠲᠠ ᠶᠢᠨ ᠠᠷᠭ᠎ᠠ">
+        <div
+          class="pub-mode-bar"
+          role="tablist"
+          aria-label="ᠬᠠᠶᠢᠯᠲᠠ ᠶᠢᠨ ᠠᠷᠭ᠎ᠠ"
+        >
           <button
             :for={{label, code} <- MnLabels.search_mode_options()}
             type="button"
@@ -235,7 +239,8 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
       >
         <div class="pub-hit-head">
           <span class="pub-hit-lemma">{hit.lemma}</span>
-          <span :if={hit.verified} class="pub-verified-dot" title="ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"></span>
+          <span :if={hit.verified} class="pub-verified-dot" title="ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ">
+          </span>
         </div>
 
         <div class="pub-hit-meta">
@@ -293,7 +298,12 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
 
         <div class="pub-hit-head">
           <span class="pub-featured-lemma">{(lemma && lemma.lemma_text) || "—"}</span>
-          <span :if={entry.is_verified} class="pub-verified-dot" title="ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"></span>
+          <span
+            :if={entry.is_verified}
+            class="pub-verified-dot"
+            title="ᠪᠠᠲᠤᠯᠠᠭᠰᠠᠨ"
+          >
+          </span>
         </div>
 
         <div :if={first_def && first_def.part_of_speech} class="pub-hit-meta">
@@ -567,7 +577,8 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
 
   defp safe_http_url?(url) when is_binary(url) do
     case URI.parse(String.trim(url)) do
-      %URI{scheme: scheme, host: host} when is_binary(scheme) and is_binary(host) and host != "" ->
+      %URI{scheme: scheme, host: host}
+      when is_binary(scheme) and is_binary(host) and host != "" ->
         String.downcase(scheme) in ["http", "https"]
 
       _ ->
