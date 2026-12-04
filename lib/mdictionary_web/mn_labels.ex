@@ -209,7 +209,7 @@ defmodule MdictionaryWeb.MnLabels do
   def match_type("nfc"), do: "ᠶᠠᠭ ᠲᠣᠬᠢᠷᠠᠭᠰᠠᠨ"
   def match_type("search_key"), do: "ᠶᠠᠭ ᠲᠣᠬᠢᠷᠠᠭᠰᠠᠨ"
   def match_type("variant"), do: "ᠪᠢᠴᠢᠯᠭᠡ ᠬᠤᠪᠢᠯᠪᠤᠷᠢ"
-  def match_type("morphology"), do: "ᠦᠭᠡ ᠶᠢᠨ ᠬᠡᠯᠪᠡᠷᠢ"
+  def match_type("morphology"), do: "ᠦᠭᠡ ᠶᠢᠨ ᠬᠡᠯᠪᠡᠷᠢ"
   def match_type("prefix"), do: "ᠡᠬᠢᠯᠡᠯ"
   def match_type("definition"), do: "ᠲᠠᠶᠢᠯᠪᠤᠷᠢ"
   def match_type(_), do: "—"

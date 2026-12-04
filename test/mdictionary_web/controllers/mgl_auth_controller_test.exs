@@ -40,7 +40,7 @@ defmodule MdictionaryWeb.MglAuthControllerTest do
   end
 
   test "unauthenticated /admin redirects into the Mgl ID flow", %{conn: conn} do
-    assert conn |> get(~p"/admin") |> redirected_to() == "/auth/mgl"
+    assert conn |> get(~p"/admin") |> redirected_to() == "/auth/mgl?return_to=%2Fadmin"
   end
 
   test "a granted manager gets a session with manage scope and lands on /admin", %{conn: conn} do
@@ -114,6 +114,6 @@ defmodule MdictionaryWeb.MglAuthControllerTest do
     assert redirected_to(conn) == "/"
 
     conn = conn |> recycle() |> get(~p"/admin")
-    assert redirected_to(conn) == "/auth/mgl"
+    assert redirected_to(conn) == "/auth/mgl?return_to=%2Fadmin"
   end
 end

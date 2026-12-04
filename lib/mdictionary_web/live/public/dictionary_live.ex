@@ -24,7 +24,7 @@ defmodule MdictionaryWeb.Public.DictionaryLive do
        has_more: false,
        morph_candidates: [],
        published_count: Lexicon.count_entries(status: "published"),
-       featured_entries: Lexicon.list_featured_published_entries(limit: 12),
+       featured_entries: nil,
        selected_entry: nil,
        selected_relations: [],
        not_found?: false
@@ -39,6 +39,7 @@ defmodule MdictionaryWeb.Public.DictionaryLive do
     socket =
       socket
       |> maybe_run_search(q, match)
+      |> maybe_load_featured(q)
       |> load_selected_entry(socket.assigns.live_action, params)
 
     {:noreply, socket}
@@ -113,6 +114,17 @@ defmodule MdictionaryWeb.Public.DictionaryLive do
         result_count={length(@results)}
       />
 
+      <PubUI.entry_sheet
+        :if={@selected_entry}
+        entry={@selected_entry}
+        relations={@selected_relations}
+        q={@q}
+        match={@match}
+        back_path={@back_path}
+      />
+
+      <PubUI.entry_not_found :if={@not_found?} back_path={@back_path} />
+
       <PubUI.results_column
         :if={@has_query}
         results={@results}
@@ -124,20 +136,19 @@ defmodule MdictionaryWeb.Public.DictionaryLive do
       />
 
       <PubUI.discover_column :if={not @has_query} entries={@featured_entries} />
-
-      <PubUI.entry_sheet
-        :if={@selected_entry}
-        entry={@selected_entry}
-        relations={@selected_relations}
-        q={@q}
-        match={@match}
-        back_path={@back_path}
-      />
-
-      <PubUI.entry_not_found :if={@not_found?} back_path={@back_path} />
     </PubUI.public_shell>
     """
   end
+
+  defp maybe_load_featured(socket, "") do
+    if is_nil(socket.assigns.featured_entries) do
+      assign(socket, :featured_entries, Lexicon.list_featured_published_entries(limit: 12))
+    else
+      socket
+    end
+  end
+
+  defp maybe_load_featured(socket, _q), do: socket
 
   defp maybe_run_search(socket, "", match) do
     assign(socket,

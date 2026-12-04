@@ -162,7 +162,10 @@ export function installGlobalMongolianIme() {
     toggleBuiltinIme()
   })
 
-  window.addEventListener("phx:page-loading-start", () => {
+  window.addEventListener("phx:page-loading-start", (e) => {
+    // Keep IME alive during live patches (e.g. search URL sync) while the input stays mounted;
+    // disconnectObserver cleans up automatically if the patched DOM removes the input.
+    if (e.detail?.kind === "patch") return
     destroyActive()
   })
 

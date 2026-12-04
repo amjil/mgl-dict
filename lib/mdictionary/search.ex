@@ -107,6 +107,7 @@ defmodule Mdictionary.Search do
             script: l.script_code,
             matched_form: m.form_text,
             grammatical_tag: g.code,
+            grammatical_tag_label_mn: g.label_mn,
             segmentation: m.segmentation,
             confidence: m.confidence,
             match_source: "morphological_form",

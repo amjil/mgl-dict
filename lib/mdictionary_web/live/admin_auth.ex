@@ -104,11 +104,10 @@ defmodule MdictionaryWeb.AdminAuth do
     case Application.get_env(:mdictionary, :admin_login_url) do
       url when is_binary(url) and url != "" ->
         conn
-        |> Phoenix.Controller.redirect(to_redirect_opt(url))
+        |> Phoenix.Controller.redirect(to_redirect_opt(with_return_to(url, conn)))
         |> halt()
 
       _ ->
-        # Avoid redirecting to `/` because PageController currently redirects `/` -> `/admin`.
         conn
         |> put_status(:unauthorized)
         |> Phoenix.Controller.text("Unauthorized: admin sign-in required")
@@ -127,6 +126,21 @@ defmodule MdictionaryWeb.AdminAuth do
         |> Phoenix.LiveView.redirect(to: "/")
     end
   end
+
+  # For internal login paths (e.g. "/auth/mgl"), carry the originally requested page along
+  # so the admin lands back on it after signing in.
+  defp with_return_to("/" <> _ = url, conn) do
+    return_path =
+      case conn.query_string do
+        "" -> conn.request_path
+        query -> conn.request_path <> "?" <> query
+      end
+
+    separator = if String.contains?(url, "?"), do: "&", else: "?"
+    url <> separator <> "return_to=" <> URI.encode_www_form(return_path)
+  end
+
+  defp with_return_to(url, _conn), do: url
 
   defp to_redirect_opt("http://" <> _ = url), do: [external: url]
   defp to_redirect_opt("https://" <> _ = url), do: [external: url]

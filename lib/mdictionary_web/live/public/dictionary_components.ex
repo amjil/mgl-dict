@@ -112,7 +112,7 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
     <section class="pub-search-col">
       <header class="pub-hero">
         <h1 class="pub-hero-title">ᠮᠣᠩᠭᠣᠯ ᠲᠣᠯᠢ</h1>
-        <p class="pub-hero-sub">ᠤᠯᠠᠮᠵᠢᠯᠠᠯᠲᠤ ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ ᠦᠨ ᠲᠣᠯᠢ</p>
+        <p class="pub-hero-sub">ᠤᠯᠠᠮᠵᠢᠯᠠᠯᠲᠤ ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ ᠦᠨ ᠲᠣᠯᠢ</p>
         <div class="pub-corpus-pill">
           <span class="pub-corpus-dot" aria-hidden="true"></span>
           <span class="mn-upright">{@published_count}</span>
@@ -156,7 +156,7 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
         <div
           class="pub-mode-bar"
           role="tablist"
-          aria-label="ᠬᠠᠶᠢᠯᠲᠠ ᠶᠢᠨ ᠠᠷᠭ᠎ᠠ"
+          aria-label="ᠬᠠᠶᠢᠯᠲᠠ ᠶᠢᠨ ᠠᠷᠭ᠎ᠠ"
         >
           <button
             :for={{label, code} <- MnLabels.search_mode_options()}
@@ -204,7 +204,7 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
     ~H"""
     <section class="pub-results-col" aria-label="ᠦᠷ᠎ᠡ ᠳ᠋ᠦᠩ">
       <div :if={@morph_candidates != []} class="pub-morph-banner">
-        <div class="pub-section-label">ᠬᠡᠯᠪᠡᠷᠢ ᠶᠢᠨ ᠵᠠᠳᠠᠯᠭ᠎ᠠ</div>
+        <div class="pub-section-label">ᠬᠡᠯᠪᠡᠷᠢ ᠶᠢᠨ ᠵᠠᠳᠠᠯᠭ᠎ᠠ</div>
         <div class="pub-morph-chips">
           <.link
             :for={cand <- @morph_candidates}
@@ -212,8 +212,8 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
             class="pub-morph-chip"
           >
             <span class="pub-morph-lemma">{cand.lemma}</span>
-            <span :if={cand.grammatical_tag} class="pub-chip-tag">
-              {cand.grammatical_tag}
+            <span :if={cand.grammatical_tag_label_mn || cand.grammatical_tag} class="pub-chip-tag">
+              {cand.grammatical_tag_label_mn || cand.grammatical_tag}
             </span>
           </.link>
         </div>
@@ -221,7 +221,7 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
 
       <div :if={@results == []} class="pub-empty-card">
         <div class="pub-empty-title">ᠦᠭᠡ ᠣᠯᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ</div>
-        <p class="pub-empty-hint">ᠥᠭᠡᠷ᠎ᠡ ᠪᠢᠴᠢᠯᠭᠡ ᠪᠤᠶᠤ ᠡᠬᠢᠯᠡᠯ ᠢᠶᠡᠷ ᠬᠠᠶᠢᠵᠤ ᠦᠵᠡᠭᠡᠷᠡᠢ</p>
+        <p class="pub-empty-hint">ᠥᠭᠡᠷ᠎ᠡ ᠪᠢᠴᠢᠯᠭᠡ ᠪᠤᠶᠤ ᠡᠬᠢᠯᠡᠯ ᠢᠶᠡᠷ ᠬᠠᠶᠢᠵᠤ ᠦᠵᠡᠭᠡᠷᠡᠢ</p>
         <div class="pub-empty-actions">
           <button type="button" class="mn-btn mn-btn-subtle" phx-click="clear_search">
             ᠴᠡᠪᠡᠷᠯᠡᠬᠦ
@@ -363,7 +363,7 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
       |> assign(:sources, sources)
 
     ~H"""
-    <article class="pub-entry-sheet" id={"pub-entry-#{@entry.id}"}>
+    <article class="pub-entry-sheet" id={"pub-entry-#{@entry.id}"} phx-hook="MnEntryScroll">
       <%!-- 1. Headword masthead --%>
       <header class="pub-entry-masthead">
         <div class="pub-masthead-top">
@@ -472,7 +472,7 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
 
       <%!-- 4. Approved morphological forms --%>
       <section :if={@morph_forms != []} class="pub-entry-section">
-        <h3 class="pub-section-label">ᠦᠭᠡ ᠶᠢᠨ ᠬᠡᠯᠪᠡᠷᠢ</h3>
+        <h3 class="pub-section-label">ᠦᠭᠡ ᠶᠢᠨ ᠬᠡᠯᠪᠡᠷᠢ</h3>
         <div class="pub-chip-list">
           <span :for={m <- @morph_forms} class="pub-morph-card">
             <span class="pub-morph-form">{m.form_text}</span>
@@ -485,7 +485,7 @@ defmodule MdictionaryWeb.Public.DictionaryComponents do
 
       <%!-- 5. Approved etymologies --%>
       <section :if={@etymologies != []} class="pub-entry-section">
-        <h3 class="pub-section-label">ᠦᠭᠡ ᠶᠢᠨ ᠢᠵᠠᠭᠤᠷ</h3>
+        <h3 class="pub-section-label">ᠦᠭᠡ ᠶᠢᠨ ᠢᠵᠠᠭᠤᠷ</h3>
         <div :for={et <- @etymologies} class="pub-etymology-card">
           <div :if={et.origin_language_code || et.origin_text} class="pub-etymology-origin">
             <span :if={et.origin_language_code} class="pub-pill mn-upright">

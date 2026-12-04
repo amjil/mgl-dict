@@ -30,7 +30,7 @@ defmodule MdictionaryWeb.Admin.AdminAuthTest do
       Application.put_env(:mdictionary, :admin_login_url, "/auth/login")
 
       conn = get(conn, ~p"/admin/entries")
-      assert redirected_to(conn) == "/auth/login"
+      assert redirected_to(conn) == "/auth/login?return_to=%2Fadmin%2Fentries"
     end
 
     test "authenticated session lacking dictionary:review gets 403", %{conn: conn} do

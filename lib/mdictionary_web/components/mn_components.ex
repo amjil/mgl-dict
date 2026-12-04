@@ -92,6 +92,8 @@ defmodule MdictionaryWeb.MnComponents do
             ᠳᠣᠲᠤᠭᠠᠳᠤ
           </button>
 
+          <.link navigate={~p"/"} class="mn-rail-link">ᠲᠣᠯᠢ</.link>
+
           <.link href={~p"/auth/logout"} method="delete" class="mn-rail-link">
             ᠭᠠᠷᠬᠤ
           </.link>

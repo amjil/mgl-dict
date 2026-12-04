@@ -103,7 +103,7 @@ defmodule MdictionaryWeb.MglAuthController do
       <head><meta charset="utf-8"><title>Sign-in</title></head>
       <body style="font-family: system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1rem;">
         <p>#{Plug.HTML.html_escape(message)}</p>
-        <p><a href="/auth/mgl">Sign in with Mgl ID</a></p>
+        <p><a href="/auth/mgl">Sign in with Mgl ID</a> · <a href="/">ᠮᠣᠩᠭᠣᠯ ᠲᠣᠯᠢ</a></p>
       </body>
     </html>
     """

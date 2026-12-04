@@ -30,6 +30,13 @@
   -webkit-backdrop-filter: blur(14px);
   border-inline-end: 1px solid rgba(59, 111, 216, 0.14);
   z-index: 20;
+  /* Allow vertical nav scrolling when the mobile virtual keyboard shrinks --vvh */
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.pub-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .pub-nav-group {
@@ -175,10 +182,8 @@
   font-size: 30px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  background: linear-gradient(180deg, #1d356b 0%, var(--mdict-purple) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  /* Solid deep indigo avoids WebKit vertical-lr + OpenType clipping with background-clip: text */
+  color: #1d356b;
 }
 
 .pub-hero-sub {
@@ -745,7 +750,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-  max-block-size: 24rem;
 }
 
 .pub-sense-head {
@@ -799,7 +803,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  max-block-size: 18rem;
 }
 
 .pub-example-sentence {
@@ -857,7 +860,6 @@
   border-radius: 0.85rem;
   background: var(--mdict-surface-tint);
   border: 1px solid rgba(111, 92, 200, 0.2);
-  max-block-size: 20rem;
 }
 
 .pub-etymology-origin {

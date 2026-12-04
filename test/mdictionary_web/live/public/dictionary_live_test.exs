@@ -52,7 +52,7 @@ defmodule MdictionaryWeb.Public.DictionaryLiveTest do
 
     {:ok, _} =
       Lexicon.add_etymology(mori.id, %{
-        etymology_text: "ᠡᠷᠲᠡᠨ ᠦ ᠮᠣᠩᠭᠣᠯ ᠦᠭᠡ",
+        etymology_text: "ᠡᠷᠲᠡᠨ ᠦ ᠮᠣᠩᠭᠣᠯ ᠦᠭᠡ",
         origin_language_code: "xgn",
         origin_text: "morin"
       })
@@ -113,7 +113,7 @@ defmodule MdictionaryWeb.Public.DictionaryLiveTest do
       |> form("#pub-search-form", search: %{q: "ᠮᠣᠷᠢᠳ"})
       |> render_submit()
 
-    assert html =~ "ᠬᠡᠯᠪᠡᠷᠢ ᠶᠢᠨ ᠵᠠᠳᠠᠯᠭ᠎ᠠ"
+    assert html =~ "ᠬᠡᠯᠪᠡᠷᠢ ᠶᠢᠨ ᠵᠠᠳᠠᠯᠭ᠎ᠠ"
     assert html =~ "ᠮᠣᠷᠢ"
     assert html =~ ~p"/entries/#{mori.id}"
   end
@@ -133,7 +133,7 @@ defmodule MdictionaryWeb.Public.DictionaryLiveTest do
     assert html =~ "ᠮᠣᠷᠢᠳ"
     assert html =~ "ᠣᠯᠠᠨ ᠲᠣᠭ᠎ᠠ"
     assert html =~ "ᠮᠣᠷᠢ ᠬᠤᠷᠳᠤᠨ ᠭᠦᠶᠦᠨ᠎ᠡ"
-    assert html =~ "ᠡᠷᠲᠡᠨ ᠦ ᠮᠣᠩᠭᠣᠯ ᠦᠭᠡ"
+    assert html =~ "ᠡᠷᠲᠡᠨ ᠦ ᠮᠣᠩᠭᠣᠯ ᠦᠭᠡ"
     assert html =~ "ᠠᠳᠤᠭᠤ"
     assert html =~ "Public Dict Source"
 

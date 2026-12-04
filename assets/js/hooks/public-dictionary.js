@@ -2,6 +2,7 @@
  * Client-side hooks for the public Traditional Mongolian dictionary:
  *   - MnAudioPlayer: plays pronunciation audio with single-active playback
  *   - MnCopyButton: copies lemma text or current URL with brief visual confirmation
+ *   - MnEntryScroll: scrolls the reading canvas to the entry sheet when it mounts
  *   - MnSearchFocus: "/" focuses the vertical search box; handles server clear event
  */
 
@@ -94,6 +95,20 @@ export const MnCopyButton = {
   destroyed() {
     clearTimeout(this._timer)
     this.el.removeEventListener("click", this._onClick)
+  },
+}
+
+export const MnEntryScroll = {
+  mounted() {
+    const surface = document.getElementById("pub-surface")
+    if (!surface) return
+
+    // On mobile the entry sheet takes the full surface, so always start from its left edge.
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      surface.scrollTo({left: 0, behavior: "auto"})
+    } else {
+      this.el.scrollIntoView({behavior: "smooth", inline: "start", block: "nearest"})
+    }
   },
 }
 
