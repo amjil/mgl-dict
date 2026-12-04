@@ -1,0 +1,134 @@
+defmodule MdictionaryWeb.AdminAuth do
+  @moduledoc """
+  Authentication and scope authorization for `/admin` browser routes and LiveViews.
+
+  Provides both:
+  - A Plug (`require_admin_scope/2`) for initial HTTP requests before LiveView mount.
+  - A LiveView `on_mount/4` hook (`{:require_scope, scope}`) enforced on every
+    mount and live navigation inside `live_session`.
+
+  Expects upstream authentication (e.g. mgl-id OAuth2 callback) to store
+  `"current_user_id"` (UUID string) and `"current_scopes"` (list of scope strings)
+  in the signed Phoenix session.
+  """
+
+  import Plug.Conn
+
+  alias Mdictionary.Accounts.AuthAdapter
+
+  # Compile-time constant (safe in releases).
+  @env Mix.env()
+
+  ## HTTP Plug (runs in router pipeline before LiveView dead render)
+
+  def fetch_admin_session(conn, _opts) do
+    user_id = conn |> get_session("current_user_id") |> AuthAdapter.cast_uuid()
+    scopes = conn |> get_session("current_scopes") |> AuthAdapter.normalize_scopes()
+
+    conn
+    |> assign(:current_user_id, user_id)
+    |> assign(:current_scopes, scopes)
+  end
+
+  def require_admin_scope(conn, required_scope) when is_binary(required_scope) do
+    user_id = conn.assigns[:current_user_id]
+    scopes = conn.assigns[:current_scopes] || []
+
+    case evaluate_access(user_id, scopes, required_scope) do
+      {:ok, _resolved_user_id, _resolved_scopes} ->
+        conn
+
+      {:error, :unauthorized} ->
+        handle_http_unauthorized(conn)
+
+      {:error, :forbidden} ->
+        conn
+        |> put_status(:forbidden)
+        |> Phoenix.Controller.text("Forbidden: missing required scope #{required_scope}")
+        |> halt()
+    end
+  end
+
+  ## LiveView on_mount hook
+
+  def on_mount({:require_scope, required_scope}, _params, session, socket)
+      when is_binary(required_scope) do
+    user_id = session |> Map.get("current_user_id") |> AuthAdapter.cast_uuid()
+    scopes = session |> Map.get("current_scopes") |> AuthAdapter.normalize_scopes()
+
+    case evaluate_access(user_id, scopes, required_scope) do
+      {:ok, resolved_user_id, resolved_scopes} ->
+        {:cont,
+         Phoenix.Component.assign(socket,
+           current_user_id: resolved_user_id,
+           current_scopes: resolved_scopes
+         )}
+
+      {:error, :unauthorized} ->
+        {:halt, redirect_live_unauthorized(socket)}
+
+      {:error, :forbidden} ->
+        {:halt,
+         socket
+         |> Phoenix.LiveView.put_flash(:error, "ᠡᠷᠬᠡ ᠬᠦᠷᠦᠯᠴᠡᠬᠦ ᠦᠭᠡᠢ")
+         |> Phoenix.LiveView.redirect(to: "/admin")}
+    end
+  end
+
+  ## Shared policy
+
+  defp evaluate_access(user_id, scopes, required_scope) do
+    cond do
+      AuthAdapter.authorize_scopes(scopes, required_scope) == :ok ->
+        {:ok, user_id, scopes}
+
+      open_admin?(user_id, scopes) ->
+        {:ok, nil, ["dictionary:manage"]}
+
+      is_nil(user_id) and scopes == [] ->
+        {:error, :unauthorized}
+
+      true ->
+        {:error, :forbidden}
+    end
+  end
+
+  # Never allow open admin in :prod releases.
+  defp open_admin?(nil, []) do
+    @env != :prod and Application.get_env(:mdictionary, :open_admin, false)
+  end
+
+  defp open_admin?(_, _), do: false
+
+  defp handle_http_unauthorized(conn) do
+    case Application.get_env(:mdictionary, :admin_login_url) do
+      url when is_binary(url) and url != "" ->
+        conn
+        |> Phoenix.Controller.redirect(to_redirect_opt(url))
+        |> halt()
+
+      _ ->
+        # Avoid redirecting to `/` because PageController currently redirects `/` -> `/admin`.
+        conn
+        |> put_status(:unauthorized)
+        |> Phoenix.Controller.text("Unauthorized: admin sign-in required")
+        |> halt()
+    end
+  end
+
+  defp redirect_live_unauthorized(socket) do
+    case Application.get_env(:mdictionary, :admin_login_url) do
+      url when is_binary(url) and url != "" ->
+        Phoenix.LiveView.redirect(socket, to_redirect_opt(url))
+
+      _ ->
+        socket
+        |> Phoenix.LiveView.put_flash(:error, "ᠨᠡᠪᠲᠡᠷᠡᠬᠦ ᠬᠡᠷᠡᠭᠲᠡᠢ")
+        |> Phoenix.LiveView.redirect(to: "/")
+    end
+  end
+
+  defp to_redirect_opt("http://" <> _ = url), do: [external: url]
+  defp to_redirect_opt("https://" <> _ = url), do: [external: url]
+  defp to_redirect_opt(path), do: [to: path]
+end
