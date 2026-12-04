@@ -27,6 +27,26 @@ if import_upload_dir = System.get_env("IMPORT_UPLOAD_DIR") do
   config :mdictionary, :import_upload_dir, import_upload_dir
 end
 
+if cors_raw = System.get_env("CORS_ALLOWED_ORIGINS") do
+  config :mdictionary,
+         :cors_allowed_origins,
+         MdictionaryWeb.Plugs.Cors.parse_origins(cors_raw)
+end
+
+if rpm_raw = System.get_env("LOOKUP_RATE_LIMIT_PER_MIN") do
+  case Integer.parse(rpm_raw) do
+    {n, ""} when n > 0 ->
+      config :mdictionary, :lookup_rate_limit, limit: n, window_ms: 60_000
+
+    _ ->
+      :ok
+  end
+end
+
+if System.get_env("TRUST_PROXY_HEADERS") in ~w(true 1) do
+  config :mdictionary, :trust_proxy_headers, true
+end
+
 if ime_base_url = System.get_env("MGL_IME_BASE_URL") do
   config :mdictionary, :ime_base_url, ime_base_url
 end

@@ -95,3 +95,15 @@ config :mdictionary,
   open_admin: System.get_env("MGL_ID_ENABLED") not in ~w(true 1),
   trust_header_auth: true,
   ime_base_url: "http://dev1:3003"
+
+# Allow local multi-port apps (Nomio/Xamt/MDictionary) to call the public API.
+config :mdictionary,
+  cors_allowed_origins: [
+    "http://localhost:4000",
+    "http://localhost:4001",
+    "http://localhost:4002",
+    "http://localhost:4003",
+    "http://127.0.0.1:4000",
+    "http://127.0.0.1:4001",
+    "http://127.0.0.1:4002"
+  ]

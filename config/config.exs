@@ -10,6 +10,10 @@ import Config
 config :mdictionary,
   ecto_repos: [Mdictionary.Repo],
   generators: [timestamp_type: :utc_datetime, binary_id: true],
+  cors_allowed_origins: [],
+  rate_limit_enabled: true,
+  trust_proxy_headers: false,
+  lookup_rate_limit: [limit: 60, window_ms: 60_000],
   # Sibling checkouts for `mix mdictionary.vendor`
   # Override via MGL_COMMON_UI_PATH / MGL_WEB_IME_PATH
   # From config/ → ../../../.. = projects/, then js/<package>

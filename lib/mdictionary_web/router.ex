@@ -18,7 +18,9 @@ defmodule MdictionaryWeb.Router do
   end
 
   pipeline :api do
+    plug MdictionaryWeb.Plugs.Cors
     plug :accepts, ["json"]
+    plug MdictionaryWeb.Plugs.RateLimit, bucket: "public_api"
   end
 
   pipeline :api_admin do
@@ -70,6 +72,10 @@ defmodule MdictionaryWeb.Router do
 
   scope "/api/v1", MdictionaryWeb.Api.V1 do
     pipe_through :api
+
+    get "/lookup", LookupController, :lookup
+    post "/lookup", LookupController, :lookup
+    options "/lookup", LookupController, :options
 
     get "/search", SearchController, :index
     get "/morphology/lookup", MorphologyController, :lookup

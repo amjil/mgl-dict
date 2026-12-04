@@ -54,3 +54,8 @@ config :mdictionary, Mdictionary.MglId,
   client_secret: "mdictionary-test-secret",
   redirect_uri: "http://localhost:4002/oauth/callback",
   req_options: [plug: {Req.Test, Mdictionary.MglId}, retry: false]
+
+# Disable rate limiting by default so concurrent tests don't interfere.
+config :mdictionary,
+  rate_limit_enabled: false,
+  cors_allowed_origins: ["https://nomio.amjil.net", "https://xamt.amjil.net"]

@@ -145,6 +145,30 @@ defmodule MdictionaryWeb.Api.FallbackController do
     })
   end
 
+  def call(conn, {:error, :invalid_control}) do
+    conn
+    |> put_status(:bad_request)
+    |> json(%{
+      error: %{
+        code: "invalid_query",
+        message: "Query contains invalid control characters",
+        details: %{}
+      }
+    })
+  end
+
+  def call(conn, {:error, :invalid_script}) do
+    conn
+    |> put_status(:bad_request)
+    |> json(%{
+      error: %{
+        code: "invalid_script",
+        message: "Supported scripts: auto, Mong, Cyrl, Latn",
+        details: %{}
+      }
+    })
+  end
+
   def call(conn, {:error, reason}) when is_atom(reason) do
     conn
     |> put_status(:bad_request)

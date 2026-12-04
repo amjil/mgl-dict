@@ -10,6 +10,7 @@ defmodule Mdictionary.Application do
     children = [
       MdictionaryWeb.Telemetry,
       Mdictionary.Repo,
+      Mdictionary.RateLimiter,
       {Oban, Application.fetch_env!(:mdictionary, Oban)},
       {DNSCluster, query: Application.get_env(:mdictionary, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Mdictionary.PubSub},
