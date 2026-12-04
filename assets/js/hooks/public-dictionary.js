@@ -107,13 +107,15 @@ export const MnEntryScroll = {
     if (window.matchMedia("(max-width: 767px)").matches) {
       surface.scrollTo({left: 0, behavior: "auto"})
     } else {
-      this.el.scrollIntoView({behavior: "smooth", inline: "start", block: "nearest"})
+      this.el.scrollIntoView({behavior: "smooth", inline: "nearest", block: "nearest"})
     }
   },
 }
 
 export const MnSearchFocus = {
   mounted() {
+    this._hadEntry = this.el.dataset.hasEntry === "true"
+
     this.handleEvent("clear_search_input", () => {
       const input = document.getElementById("pub-search-input")
       if (input instanceof HTMLInputElement) {
@@ -141,6 +143,15 @@ export const MnSearchFocus = {
     }
 
     window.addEventListener("keydown", this._onKeydown)
+  },
+
+  updated() {
+    const hasEntry = this.el.dataset.hasEntry === "true"
+    // Reset horizontal scroll when returning from an entry sheet back to search/results on mobile.
+    if (this._hadEntry && !hasEntry && window.matchMedia("(max-width: 767px)").matches) {
+      document.getElementById("pub-surface")?.scrollTo({left: 0, behavior: "auto"})
+    }
+    this._hadEntry = hasEntry
   },
 
   destroyed() {

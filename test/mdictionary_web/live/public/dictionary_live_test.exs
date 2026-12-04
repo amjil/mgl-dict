@@ -115,6 +115,7 @@ defmodule MdictionaryWeb.Public.DictionaryLiveTest do
 
     assert html =~ "ᠬᠡᠯᠪᠡᠷᠢ ᠶᠢᠨ ᠵᠠᠳᠠᠯᠭ᠎ᠠ"
     assert html =~ "ᠮᠣᠷᠢ"
+    assert html =~ "ᠣᠯᠠᠨ ᠲᠣᠭ᠎ᠠ"
     assert html =~ ~p"/entries/#{mori.id}"
   end
 
