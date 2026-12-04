@@ -3,25 +3,34 @@ defmodule Mdictionary.MglId.Auth do
 
   require Logger
 
-  alias Mdictionary.Accounts.AdminGrants
+  alias Mdictionary.Accounts.{AdminGrants, AdminIdentities}
+  alias Mdictionary.MglId
   alias Mdictionary.MglId.{Client, IdToken}
 
   @doc """
-  Exchanges `code`, verifies the ID token against the stored transaction, and
-  resolves the admin scopes granted to the subject.
+  Exchanges `code`, verifies the ID token against the stored transaction,
+  resolves the admin scopes granted to the subject, and maps `(issuer, sub)`
+  to a stable internal `AdminIdentity` UUID.
 
-  Returns `{:ok, %{user_id: sub, username: name, scopes: scopes}}` or
+  Returns `{:ok, %{user_id: internal_uuid, username: name, scopes: scopes}}` or
   `{:error, reason}` (`:not_granted` when the subject has no admin role).
   """
   def complete_login(code, txn) when is_binary(code) and is_map(txn) do
     with {:ok, claims} <- authenticate(code, txn),
-         {:ok, scopes} <- AdminGrants.scopes_for(claims["sub"]) do
+         {:ok, scopes} <- AdminGrants.scopes_for(claims["sub"]),
+         {:ok, identity} <-
+           AdminIdentities.upsert_from_oidc(%{
+             issuer: MglId.issuer(),
+             subject: claims["sub"],
+             username: claims["preferred_username"],
+             display_name: claims["name"]
+           }) do
       Logger.info("auth.mgl.login.succeeded subject=#{subject_hash(claims["sub"])}")
 
       {:ok,
        %{
-         user_id: claims["sub"],
-         username: claims["preferred_username"] || claims["name"],
+         user_id: identity.id,
+         username: identity.username || identity.display_name,
          scopes: scopes
        }}
     else

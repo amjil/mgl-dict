@@ -7,10 +7,16 @@ defmodule Mdictionary.MglId do
   """
 
   @default_scopes "openid profile email"
+  @env Mix.env()
 
   def enabled? do
     config()[:enabled] == true and present?(config()[:client_id]) and
       present?(config()[:client_secret])
+  end
+
+  @doc "Whether OIDC issuer and discovery endpoints must use HTTPS."
+  def require_https? do
+    Keyword.get(config(), :require_https, @env == :prod) == true
   end
 
   def config, do: Application.get_env(:mdictionary, __MODULE__, [])

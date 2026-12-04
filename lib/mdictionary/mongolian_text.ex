@@ -70,26 +70,44 @@ defmodule Mdictionary.MongolianText do
   @doc "Validates text safety and confirms presence of Traditional Mongolian script characters."
   def validate_mongolian_text(text), do: validate_script(text, "Mong")
 
+  @shared_punctuation ~c".,;:!?-_—–'\"()[]{}/…·«»“”‘’"
+
   @doc """
-  Validates text safety and confirms the text matches the expected script code.
+  Validates text safety and enforces strict character-set compliance for the expected script.
 
   Supported scripts: `"Mong"` (Traditional Mongolian), `"Cyrl"` (Cyrillic), `"Latn"` (Latin).
+
+  Each script requires at least one letter from that script and allows only characters
+  belonging to that script (including Mongolian format controls for `"Mong"`), whitespace,
+  digits, and common punctuation. Foreign scripts are rejected.
   """
   def validate_script(text, "Mong") do
     with :ok <- validate_text(text) do
-      if has_codepoint_in?(text, 0x1800..0x18AF), do: :ok, else: {:error, :invalid_script}
+      cps = String.to_charlist(text)
+
+      if Enum.any?(cps, &mongolian_letter?/1) and Enum.all?(cps, &allowed_mong_cp?/1),
+        do: :ok,
+        else: {:error, :invalid_script}
     end
   end
 
   def validate_script(text, "Cyrl") do
     with :ok <- validate_text(text) do
-      if has_codepoint_in?(text, 0x0400..0x04FF), do: :ok, else: {:error, :invalid_script}
+      cps = String.to_charlist(text)
+
+      if Enum.any?(cps, &cyrillic_letter?/1) and Enum.all?(cps, &allowed_cyrl_cp?/1),
+        do: :ok,
+        else: {:error, :invalid_script}
     end
   end
 
   def validate_script(text, "Latn") do
     with :ok <- validate_text(text) do
-      if has_latin_letter?(text), do: :ok, else: {:error, :invalid_script}
+      cps = String.to_charlist(text)
+
+      if Enum.any?(cps, &latin_letter?/1) and Enum.all?(cps, &allowed_latn_cp?/1),
+        do: :ok,
+        else: {:error, :invalid_script}
     end
   end
 
@@ -139,14 +157,31 @@ defmodule Mdictionary.MongolianText do
     end)
   end
 
-  defp has_codepoint_in?(text, range) do
-    text |> String.to_charlist() |> Enum.any?(&(&1 in range))
+  defp allowed_mong_cp?(cp) do
+    cp in 0x1800..0x18AF or
+      cp in 0x11660..0x1167F or
+      cp in [@nnbsp, @zwj, @zwnj] or
+      shared_neutral_cp?(cp)
   end
 
-  defp has_latin_letter?(text) do
-    text
-    |> String.to_charlist()
-    |> Enum.any?(fn cp -> (cp >= ?A and cp <= ?Z) or (cp >= ?a and cp <= ?z) end)
+  defp allowed_cyrl_cp?(cp), do: cyrillic_letter?(cp) or shared_neutral_cp?(cp)
+  defp allowed_latn_cp?(cp), do: latin_letter?(cp) or shared_neutral_cp?(cp)
+
+  defp mongolian_letter?(cp), do: cp in 0x1820..0x1878 or cp in 0x1880..0x18AA
+  defp cyrillic_letter?(cp), do: cp in 0x0400..0x04FF or cp in 0x0500..0x052F
+
+  defp latin_letter?(cp) do
+    (cp >= ?A and cp <= ?Z) or
+      (cp >= ?a and cp <= ?z) or
+      cp in 0x00C0..0x00D6 or
+      cp in 0x00D8..0x00F6 or
+      cp in 0x00F8..0x024F
+  end
+
+  defp shared_neutral_cp?(cp) do
+    cp in [?\s, ?\t, ?\n, ?\r] or
+      (cp >= ?0 and cp <= ?9) or
+      cp in @shared_punctuation
   end
 
   defp codepoint_category(cp) when cp in [@fvs1, @fvs2, @fvs3, @fvs4], do: :fvs

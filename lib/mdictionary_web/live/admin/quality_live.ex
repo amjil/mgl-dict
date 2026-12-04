@@ -1,6 +1,7 @@
 defmodule MdictionaryWeb.Admin.QualityLive do
   use MdictionaryWeb, :live_view
 
+  alias Mdictionary.Accounts.AdminIdentities
   alias Mdictionary.Audit
   alias Mdictionary.Quality
   alias Mdictionary.Search.Indexer
@@ -21,6 +22,7 @@ defmodule MdictionaryWeb.Admin.QualityLive do
        duplicates: Quality.list_exact_lemma_duplicates(limit: 50),
        action_filter: "",
        audits: [],
+       actor_labels: %{},
        audit_meta: %{
          page: 1,
          per_page: @audit_per_page,
@@ -43,7 +45,15 @@ defmodule MdictionaryWeb.Admin.QualityLive do
         per_page: @audit_per_page
       )
 
-    {:noreply, assign(socket, action_filter: action, audits: logs, audit_meta: meta)}
+    actor_labels = logs |> Enum.map(& &1.actor_id) |> AdminIdentities.actor_labels()
+
+    {:noreply,
+     assign(socket,
+       action_filter: action,
+       audits: logs,
+       audit_meta: meta,
+       actor_labels: actor_labels
+     )}
   end
 
   @impl true
@@ -169,7 +179,7 @@ defmodule MdictionaryWeb.Admin.QualityLive do
           </div>
           <div class="mn-card-meta">
             <span :if={log.actor_id} class="mn-upright">
-              @{String.slice(to_string(log.actor_id), 0, 8)}
+              @{Map.get(@actor_labels, log.actor_id) || String.slice(to_string(log.actor_id), 0, 8)}
             </span>
             <span class="mn-upright">{Calendar.strftime(log.inserted_at, "%Y-%m-%d %H:%M")}</span>
           </div>
@@ -195,7 +205,9 @@ defmodule MdictionaryWeb.Admin.QualityLive do
         per_page: @audit_per_page
       )
 
-    assign(socket, audits: logs, audit_meta: meta)
+    actor_labels = logs |> Enum.map(& &1.actor_id) |> AdminIdentities.actor_labels()
+
+    assign(socket, audits: logs, audit_meta: meta, actor_labels: actor_labels)
   end
 
   defp audit_path(action, page) do

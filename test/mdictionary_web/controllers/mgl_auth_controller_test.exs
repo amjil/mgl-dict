@@ -1,6 +1,7 @@
 defmodule MdictionaryWeb.MglAuthControllerTest do
   use MdictionaryWeb.ConnCase, async: false
 
+  alias Mdictionary.Accounts.AdminIdentities
   alias Mdictionary.MglIdStub
 
   @manager_sub "11111111-1111-4111-8111-111111111111"
@@ -43,18 +44,46 @@ defmodule MdictionaryWeb.MglAuthControllerTest do
     assert conn |> get(~p"/admin") |> redirected_to() == "/auth/mgl?return_to=%2Fadmin"
   end
 
-  test "a granted manager gets a session with manage scope and lands on /admin", %{conn: conn} do
+  test "a granted manager gets a stable internal identity UUID and lands on /admin", %{
+    conn: conn
+  } do
     {_, conn} =
       MglIdStub.sign_in(conn, %{"sub" => @manager_sub, "preferred_username" => "idadmin"})
 
     assert redirected_to(conn) == "/admin"
-    assert get_session(conn, "current_user_id") == @manager_sub
+
+    identity = AdminIdentities.get_by_oidc(MglIdStub.issuer(), @manager_sub)
+    assert identity
+    assert get_session(conn, "current_user_id") == identity.id
     assert get_session(conn, "current_scopes") == ["dictionary:manage"]
     assert get_session(conn, "current_username") == "idadmin"
 
     # The session is accepted by the existing admin pipeline.
     conn = conn |> recycle() |> get(~p"/admin/entries")
     assert html_response(conn, 200)
+  end
+
+  test "maps a non-UUID external OIDC sub to a stable internal UUID across logins", %{
+    conn: conn
+  } do
+    non_uuid_sub = "mgl-user-42"
+
+    Application.put_env(:mdictionary, :mgl_id_admins, %{non_uuid_sub => "manage"})
+
+    {_, conn1} =
+      MglIdStub.sign_in(conn, %{"sub" => non_uuid_sub, "preferred_username" => "amjil_ed"})
+
+    uid1 = get_session(conn1, "current_user_id")
+    assert {:ok, ^uid1} = Mdictionary.Validators.cast_uuid(uid1)
+
+    {_, conn2} =
+      MglIdStub.sign_in(build_conn(), %{
+        "sub" => non_uuid_sub,
+        "preferred_username" => "amjil_ed_v2"
+      })
+
+    assert get_session(conn2, "current_user_id") == uid1
+    assert AdminIdentities.get_by_oidc(MglIdStub.issuer(), non_uuid_sub).username == "amjil_ed_v2"
   end
 
   test "a reviewer can open the review area but not manage routes", %{conn: conn} do

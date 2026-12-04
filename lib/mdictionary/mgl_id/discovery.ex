@@ -31,28 +31,35 @@ defmodule Mdictionary.MglId.Discovery do
 
   defp refresh(key) do
     issuer = MglId.issuer()
-    url = issuer <> "/.well-known/openid-configuration"
+    require_https? = MglId.require_https?()
 
-    case Req.get(url, Keyword.merge([decode_body: true], MglId.req_options())) do
-      {:ok, %{status: 200, body: body}} when is_map(body) ->
-        case validate(body, issuer) do
-          :ok ->
-            :ok = Cache.put(key, body, @cache_ttl_ms)
-            {:ok, body}
+    with {:ok, _origin} <- parse_origin(issuer, require_https?) do
+      url = issuer <> "/.well-known/openid-configuration"
 
-          {:error, _} = error ->
-            error
-        end
+      case Req.get(url, Keyword.merge([decode_body: true], MglId.req_options())) do
+        {:ok, %{status: 200, body: body}} when is_map(body) ->
+          case validate(body, issuer, require_https?) do
+            :ok ->
+              :ok = Cache.put(key, body, @cache_ttl_ms)
+              {:ok, body}
 
-      {:ok, %{status: status}} ->
-        {:error, {:http_status, status}}
+            {:error, _} = error ->
+              error
+          end
 
-      {:error, reason} ->
-        {:error, reason}
+        {:ok, %{status: status}} ->
+          {:error, {:http_status, status}}
+
+        {:error, reason} ->
+          {:error, reason}
+      end
+    else
+      {:error, :https_required} -> {:error, {:https_required, "issuer", issuer}}
+      :error -> {:error, {:invalid_issuer_url, issuer}}
     end
   end
 
-  defp validate(doc, expected_issuer) do
+  defp validate(doc, expected_issuer, require_https?) do
     missing = Enum.reject(@required_keys, &Map.has_key?(doc, &1))
 
     cond do
@@ -64,37 +71,52 @@ defmodule Mdictionary.MglId.Discovery do
         {:error, {:issuer_mismatch, doc["issuer"]}}
 
       true ->
-        validate_endpoints(doc, expected_issuer)
+        validate_endpoints(doc, expected_issuer, require_https?)
     end
   end
 
-  # Endpoints must be http(s) URLs sharing the configured issuer's origin
-  # (scheme, host, port), so a tampered document cannot redirect to other hosts.
-  defp validate_endpoints(doc, expected_issuer) do
-    with {:ok, expected_origin} <- parse_origin(expected_issuer) do
+  # Endpoints must share the configured issuer's origin (scheme, host, port) and
+  # satisfy the HTTPS policy, so a tampered document cannot redirect elsewhere.
+  defp validate_endpoints(doc, expected_issuer, require_https?) do
+    with {:ok, expected_origin} <- parse_origin(expected_issuer, require_https?) do
       Enum.reduce_while(@endpoint_keys, :ok, fn key, :ok ->
         url = Map.get(doc, key)
 
-        case parse_origin(url) do
-          {:ok, ^expected_origin} -> {:cont, :ok}
-          _ -> {:halt, {:error, {:untrusted_endpoint, key, url}}}
+        case parse_origin(url, require_https?) do
+          {:ok, ^expected_origin} ->
+            {:cont, :ok}
+
+          {:error, :https_required} ->
+            {:halt, {:error, {:https_required, key, url}}}
+
+          _ ->
+            {:halt, {:error, {:untrusted_endpoint, key, url}}}
         end
       end)
     else
+      {:error, :https_required} -> {:error, {:https_required, "issuer", expected_issuer}}
       :error -> {:error, {:invalid_issuer_url, expected_issuer}}
     end
   end
 
-  defp parse_origin(url) when is_binary(url) do
+  defp parse_origin(url, require_https?) when is_binary(url) do
     case URI.parse(String.trim(url)) do
       %URI{scheme: scheme, host: host, port: port}
       when is_binary(scheme) and is_binary(host) and host != "" ->
         down_scheme = String.downcase(scheme)
 
-        if down_scheme in ["http", "https"] do
-          {:ok, {down_scheme, String.downcase(host), port}}
-        else
-          :error
+        cond do
+          down_scheme == "https" ->
+            {:ok, {"https", String.downcase(host), port}}
+
+          down_scheme == "http" and not require_https? ->
+            {:ok, {"http", String.downcase(host), port}}
+
+          down_scheme == "http" and require_https? ->
+            {:error, :https_required}
+
+          true ->
+            :error
         end
 
       _ ->
@@ -102,5 +124,5 @@ defmodule Mdictionary.MglId.Discovery do
     end
   end
 
-  defp parse_origin(_), do: :error
+  defp parse_origin(_, _), do: :error
 end

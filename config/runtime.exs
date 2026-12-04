@@ -66,6 +66,13 @@ if admins = System.get_env("MGL_ID_ADMINS") do
 end
 
 if config_env() == :prod do
+  # OIDC issuer/discovery endpoints must use HTTPS in production. Private-network
+  # deployments (e.g. Headscale) may opt out explicitly with MGL_ID_ALLOW_INSECURE_HTTP=true.
+  allow_insecure_oidc_http? =
+    System.get_env("MGL_ID_ALLOW_INSECURE_HTTP", "false") in ~w(true 1)
+
+  config :mdictionary, Mdictionary.MglId, require_https: not allow_insecure_oidc_http?
+
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """
