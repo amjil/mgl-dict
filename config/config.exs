@@ -36,7 +36,11 @@ config :mdictionary, Oban,
   repo: Mdictionary.Repo,
   queues: [default: 10, import: 5, search: 5],
   plugins: [
-    {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7}
+    {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7},
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"0 3 * * *", Mdictionary.Workers.CleanupImportFiles}
+     ]}
   ]
 
 # Configure the endpoint

@@ -18,6 +18,9 @@ defmodule Mdictionary.MongolianText do
   # Mongolian Vowel Separator
   @mvs 0x180E
 
+  # Narrow No-Break Space (used before Mongolian case suffixes)
+  @nnbsp 0x202F
+
   # Zero-width joiners
   @zwj 0x200D
   @zwnj 0x200C
@@ -46,7 +49,7 @@ defmodule Mdictionary.MongolianText do
   end
 
   @doc """
-  Validate Traditional Mongolian-ish input for search/storage.
+  General text safety validation (non-empty, bounded length, no control chars except whitespace).
 
   Returns `:ok` or `{:error, reason}`.
   """
@@ -57,12 +60,53 @@ defmodule Mdictionary.MongolianText do
     cond do
       length == 0 -> {:error, :empty}
       length > 500 -> {:error, :too_long}
-      contains_nul?(trimmed) -> {:error, :invalid_control}
+      contains_disallowed_control?(trimmed) -> {:error, :invalid_control}
       true -> :ok
     end
   end
 
   def validate_text(_), do: {:error, :invalid_type}
+
+  @doc "Validates text safety and confirms presence of Traditional Mongolian script characters."
+  def validate_mongolian_text(text), do: validate_script(text, "Mong")
+
+  @doc """
+  Validates text safety and confirms the text matches the expected script code.
+
+  Supported scripts: `"Mong"` (Traditional Mongolian), `"Cyrl"` (Cyrillic), `"Latn"` (Latin).
+  """
+  def validate_script(text, "Mong") do
+    with :ok <- validate_text(text) do
+      if has_codepoint_in?(text, 0x1800..0x18AF), do: :ok, else: {:error, :invalid_script}
+    end
+  end
+
+  def validate_script(text, "Cyrl") do
+    with :ok <- validate_text(text) do
+      if has_codepoint_in?(text, 0x0400..0x04FF), do: :ok, else: {:error, :invalid_script}
+    end
+  end
+
+  def validate_script(text, "Latn") do
+    with :ok <- validate_text(text) do
+      if has_latin_letter?(text), do: :ok, else: {:error, :invalid_script}
+    end
+  end
+
+  def validate_script(_text, _script), do: {:error, :unsupported_script}
+
+  @doc "Ecto changeset helper enforcing `validate_text/1` on lexicon text fields."
+  def validate_text_field(changeset, field) when is_atom(field) do
+    Ecto.Changeset.validate_change(changeset, field, fn ^field, value ->
+      case validate_text(value) do
+        :ok -> []
+        {:error, :empty} -> [{field, "can't be blank"}]
+        {:error, :too_long} -> [{field, "should be at most 500 character(s)"}]
+        {:error, :invalid_control} -> [{field, "contains invalid control characters"}]
+        {:error, _} -> [{field, "is invalid"}]
+      end
+    end)
+  end
 
   @doc "Inspect Unicode codepoints for debugging / QA."
   def inspect_codepoints(text) when is_binary(text) do
@@ -87,10 +131,27 @@ defmodule Mdictionary.MongolianText do
     |> List.to_string()
   end
 
-  defp contains_nul?(text), do: String.contains?(text, <<0>>)
+  defp contains_disallowed_control?(text) do
+    text
+    |> String.to_charlist()
+    |> Enum.any?(fn cp ->
+      (cp < 0x20 and cp not in [?\t, ?\n, ?\r]) or cp == 0x7F
+    end)
+  end
+
+  defp has_codepoint_in?(text, range) do
+    text |> String.to_charlist() |> Enum.any?(&(&1 in range))
+  end
+
+  defp has_latin_letter?(text) do
+    text
+    |> String.to_charlist()
+    |> Enum.any?(fn cp -> (cp >= ?A and cp <= ?Z) or (cp >= ?a and cp <= ?z) end)
+  end
 
   defp codepoint_category(cp) when cp in [@fvs1, @fvs2, @fvs3, @fvs4], do: :fvs
   defp codepoint_category(@mvs), do: :mvs
+  defp codepoint_category(@nnbsp), do: :nnbsp
   defp codepoint_category(@zwj), do: :zwj
   defp codepoint_category(@zwnj), do: :zwnj
   defp codepoint_category(cp) when cp in 0x1800..0x18AF, do: :mongolian

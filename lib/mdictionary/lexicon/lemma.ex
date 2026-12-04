@@ -33,6 +33,7 @@ defmodule Mdictionary.Lexicon.Lemma do
       :is_primary
     ])
     |> validate_required([:entry_id, :language_code, :script_code, :lemma_text])
+    |> MongolianText.validate_text_field(:lemma_text)
     |> put_text_fields()
     |> unique_constraint([:entry_id, :language_code, :script_code, :lemma_text],
       name: :lemmas_entry_lang_script_text_index

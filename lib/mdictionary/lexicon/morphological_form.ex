@@ -37,6 +37,7 @@ defmodule Mdictionary.Lexicon.MorphologicalForm do
     ])
     |> validate_required([:lemma_id, :form_text, :review_status])
     |> validate_inclusion(:review_status, @review_statuses)
+    |> MongolianText.validate_text_field(:form_text)
     |> put_text_fields()
     |> foreign_key_constraint(:lemma_id)
     |> foreign_key_constraint(:grammatical_tag_id)

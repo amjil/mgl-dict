@@ -25,6 +25,8 @@ defmodule Mdictionary.Imports do
   @commit_chunk_size 200
   @progress_broadcast_every 100
   @processable_statuses ~w(pending preview_ready failed)
+  @terminal_cleanup_statuses ~w(completed failed cancelled)
+  @default_file_retention_days 7
 
   def batch_topic(batch_id), do: "import_batch:#{batch_id}"
   def batches_topic, do: "import_batches"
@@ -32,6 +34,76 @@ defmodule Mdictionary.Imports do
   def upload_dir do
     Application.get_env(:mdictionary, :import_upload_dir) ||
       Path.join(Application.app_dir(:mdictionary, "priv"), "import_uploads")
+  end
+
+  @doc """
+  Removes uploaded import files on disk for terminal batches (`completed`, `failed`, `cancelled`)
+  older than `retention_days` (default 7), clearing `file_path` in the database.
+  """
+  def cleanup_expired_files(opts \\ []) do
+    retention_days = opts |> Keyword.get(:retention_days, @default_file_retention_days) |> max(0)
+    now = Keyword.get(opts, :now, DateTime.utc_now())
+    cutoff = DateTime.add(now, -retention_days * 86_400, :second)
+
+    expired =
+      from(b in ImportBatch,
+        where:
+          b.status in ^@terminal_cleanup_statuses and
+            not is_nil(b.file_path) and
+            b.updated_at < ^cutoff,
+        order_by: [asc: b.updated_at, asc: b.id]
+      )
+      |> Repo.all()
+
+    {cleaned, skipped} =
+      Enum.reduce(expired, {0, 0}, fn batch, {c_acc, s_acc} ->
+        if safe_upload_path?(batch.file_path) do
+          case remove_file_if_present(batch.file_path) do
+            :ok ->
+              from(b in ImportBatch, where: b.id == ^batch.id)
+              |> Repo.update_all(set: [file_path: nil])
+
+              {c_acc + 1, s_acc}
+
+            {:error, reason} ->
+              Logger.warning(
+                "Failed to remove expired import file for batch #{batch.id}: #{inspect(reason)}"
+              )
+
+              {c_acc, s_acc + 1}
+          end
+        else
+          Logger.warning("Skipping cleanup for unexpected import path on batch #{batch.id}")
+          {c_acc, s_acc + 1}
+        end
+      end)
+
+    if cleaned > 0 do
+      _ =
+        Audit.log("import.files_cleaned",
+          actor_type: "system",
+          resource_type: "import_batch",
+          metadata: %{cleaned: cleaned, skipped: skipped, retention_days: retention_days}
+        )
+    end
+
+    {:ok, %{cleaned: cleaned, skipped: skipped}}
+  end
+
+  defp safe_upload_path?(path) when is_binary(path) and path != "" do
+    root = upload_dir() |> Path.expand()
+    expanded = Path.expand(path)
+    String.starts_with?(expanded, root <> "/")
+  end
+
+  defp safe_upload_path?(_), do: false
+
+  defp remove_file_if_present(path) do
+    case File.rm(path) do
+      :ok -> :ok
+      {:error, :enoent} -> :ok
+      {:error, reason} -> {:error, reason}
+    end
   end
 
   def list_batches(opts \\ []) do

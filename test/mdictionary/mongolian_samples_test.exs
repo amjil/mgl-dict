@@ -28,4 +28,23 @@ defmodule Mdictionary.MongolianSamplesTest do
   test "regression case table is non-empty" do
     assert length(MongolianSamples.regression_cases()) >= 3
   end
+
+  test "normalization v1 vectors match exact expected search_key outputs" do
+    for %{name: name, input: input, expected_key: expected} <-
+          MongolianSamples.normalization_v1_cases() do
+      assert MongolianText.to_search_key(input) == expected,
+             "case #{name} produced unexpected search_key"
+    end
+  end
+
+  test "validate_script distinguishes Traditional Mongolian, Cyrillic, and Latin" do
+    assert MongolianText.validate_mongolian_text("ᠮᠣᠷᠢ") == :ok
+    assert MongolianText.validate_script("морь", "Cyrl") == :ok
+    assert MongolianText.validate_script("mori", "Latn") == :ok
+
+    assert MongolianText.validate_mongolian_text("mori") == {:error, :invalid_script}
+    assert MongolianText.validate_script("ᠮᠣᠷᠢ", "Cyrl") == {:error, :invalid_script}
+    assert MongolianText.validate_script("ᠮᠣᠷᠢ", "Unknown") == {:error, :unsupported_script}
+    assert MongolianText.validate_text("bad\x07bell") == {:error, :invalid_control}
+  end
 end

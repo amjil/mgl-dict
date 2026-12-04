@@ -119,6 +119,14 @@ defmodule MdictionaryWeb.Api.FallbackController do
     })
   end
 
+  def call(conn, {:error, :invalid_cursor}) do
+    conn
+    |> put_status(:bad_request)
+    |> json(%{
+      error: %{code: "invalid_cursor", message: "Invalid pagination cursor", details: %{}}
+    })
+  end
+
   def call(conn, {:error, :forbidden}) do
     conn
     |> put_status(:forbidden)

@@ -29,6 +29,7 @@ defmodule Mdictionary.Lexicon.WrittenForm do
     |> validate_required([:lemma_id, :form_text, :form_type, :review_status])
     |> validate_inclusion(:form_type, @form_types)
     |> validate_inclusion(:review_status, @review_statuses)
+    |> MongolianText.validate_text_field(:form_text)
     |> put_text_fields()
     |> foreign_key_constraint(:lemma_id)
   end

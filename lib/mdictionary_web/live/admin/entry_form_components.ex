@@ -771,12 +771,15 @@ defmodule MdictionaryWeb.Admin.EntryFormComponents do
         <div class="mn-card-meta">
           <span class="mn-badge mn-upright">#{rev.revision_number}</span>
           <span class="mn-badge">{MnLabels.revision_summary(rev.change_summary)}</span>
+          <span :if={rev.snapshot["status"]} class="mn-badge">
+            {MnLabels.entry_status(rev.snapshot["status"])}
+          </span>
         </div>
         <div class="mn-card-head">
-          {Enum.join(rev.snapshot["lemmas"] || [], "᠂ ")}
+          {snapshot_lemma_summary(rev.snapshot)}
         </div>
         <div class="mn-card-body">
-          {Enum.join(rev.snapshot["definitions"] || [], " ᠃ ")}
+          {snapshot_definition_summary(rev.snapshot)}
         </div>
         <div class="mn-card-meta">
           <span class="mn-upright">{Calendar.strftime(rev.inserted_at, "%Y-%m-%d %H:%M")}</span>
@@ -817,4 +820,31 @@ defmodule MdictionaryWeb.Admin.EntryFormComponents do
         end)
     ]
   end
+
+  # Supports both legacy v1 snapshots (lists of strings) and v2 structured snapshots.
+  defp snapshot_lemma_summary(snapshot) when is_map(snapshot) do
+    (snapshot["lemmas"] || [])
+    |> Enum.map(fn
+      %{"lemma_text" => text} -> text
+      text when is_binary(text) -> text
+      _ -> nil
+    end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("᠂ ")
+  end
+
+  defp snapshot_lemma_summary(_), do: "—"
+
+  defp snapshot_definition_summary(snapshot) when is_map(snapshot) do
+    (snapshot["definitions"] || [])
+    |> Enum.map(fn
+      %{"definition_text" => text} -> text
+      text when is_binary(text) -> text
+      _ -> nil
+    end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" ᠃ ")
+  end
+
+  defp snapshot_definition_summary(_), do: ""
 end

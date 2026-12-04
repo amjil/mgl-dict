@@ -3,7 +3,8 @@ defmodule Mdictionary.Search do
   Dictionary search powered by the unified `search_documents` index and
   GIN-trigram-indexed published `definitions`.
 
-  Returns only published entries. Ranking follows SPEC §6.5:
+  Returns only published entries with deterministic SQL keyset cursor pagination.
+  Ranking follows SPEC §6.5:
 
   1. original exact
   2. NFC exact
@@ -27,27 +28,20 @@ defmodule Mdictionary.Search do
 
   alias Mdictionary.MongolianText
   alias Mdictionary.Repo
+  alias Mdictionary.Validators
 
   @default_limit 20
   @max_limit 100
   @valid_matches ~w(auto exact prefix)
   @min_definition_query_len 3
 
-  @rank %{
-    "exact" => 1,
-    "nfc" => 2,
-    "search_key" => 3,
-    "variant" => 4,
-    "morphology" => 5,
-    "prefix" => 6,
-    "definition" => 7
-  }
-
   def search(query_text, opts \\ []) do
     match = Keyword.get(opts, :match, "auto")
+    raw_cursor = Keyword.get(opts, :cursor)
 
     with :ok <- MongolianText.validate_text(query_text),
-         :ok <- validate_match(match) do
+         :ok <- validate_match(match),
+         {:ok, cursor} <- decode_cursor(raw_cursor) do
       limit = opts |> Keyword.get(:limit, @default_limit) |> clamp_limit()
       include_definitions? = Keyword.get(opts, :include_definitions, true)
       include_definitions_match? = Keyword.get(opts, :include_definition_match, match == "auto")
@@ -56,25 +50,65 @@ defmodule Mdictionary.Search do
       nfc = MongolianText.normalize_unicode(original)
       key = MongolianText.to_search_key(original)
 
-      ranked =
-        []
-        |> maybe_exact_document_matches(original, nfc, key, match, limit)
-        |> maybe_prefix_matches(nfc, key, match, limit)
-        |> maybe_definition_matches(
-          original,
-          include_definitions_match? and match == "auto",
-          limit
-        )
-        |> rank_and_dedupe()
+      candidates_query =
+        build_candidates_query(original, nfc, key, match, include_definitions_match?)
 
-      has_more = length(ranked) > limit
+      # Deduplicate per entry_id keeping the highest-priority (lowest rank) match in SQL.
+      deduped_query =
+        from(c in subquery(candidates_query),
+          distinct: c.id,
+          order_by: [asc: c.id, asc: c.rank, asc: c.lemma, asc: c.matched_form],
+          select: %{
+            id: c.id,
+            lemma: c.lemma,
+            script: c.script,
+            part_of_speech: c.part_of_speech,
+            short_definition: c.short_definition,
+            match_type: c.match_type,
+            matched_form: c.matched_form,
+            verified: c.verified,
+            rank: c.rank,
+            needs_def: c.needs_def
+          }
+        )
+
+      rows =
+        from(d in subquery(deduped_query),
+          order_by: [asc: d.rank, asc: d.lemma, asc: d.id],
+          limit: ^(limit + 1),
+          select: %{
+            id: d.id,
+            lemma: d.lemma,
+            script: d.script,
+            part_of_speech: d.part_of_speech,
+            short_definition: d.short_definition,
+            match_type: d.match_type,
+            matched_form: d.matched_form,
+            verified: d.verified,
+            _rank: d.rank,
+            _needs_def: d.needs_def
+          }
+        )
+        |> maybe_apply_cursor(cursor)
+        |> Repo.all()
+
+      has_more = length(rows) > limit
+      page_rows = Enum.take(rows, limit)
+
+      next_cursor =
+        if has_more and page_rows != [] do
+          last = List.last(page_rows)
+          encode_cursor(last._rank, last.lemma, last.id)
+        else
+          nil
+        end
 
       results =
-        ranked
-        |> Enum.take(limit)
+        page_rows
+        |> Enum.map(&Map.delete(&1, :_rank))
         |> maybe_attach_definitions(include_definitions?)
 
-      {:ok, %{data: results, meta: %{next_cursor: nil, has_more: has_more}}}
+      {:ok, %{data: results, meta: %{next_cursor: next_cursor, has_more: has_more}}}
     end
   end
 
@@ -135,201 +169,175 @@ defmodule Mdictionary.Search do
     end
   end
 
-  defp validate_match(match) when match in @valid_matches, do: :ok
-  defp validate_match(_), do: {:error, :invalid_match}
+  ## Candidate SQL branches
 
-  # Single indexed query on search_documents joined with published lexicon_entries.
-  # Prioritizes lemma -> variant -> morphology in SQL before applying the fetch limit.
-  defp maybe_exact_document_matches(acc, original, nfc, key, match, limit)
-       when match in ["auto", "exact"] do
-    fetch_limit = query_fetch_limit(limit)
+  defp build_candidates_query(original, nfc, key, match, include_definitions_match?) do
+    branches =
+      []
+      |> maybe_add_branch(match in ["auto", "exact"], fn ->
+        exact_candidates_query(original, nfc, key)
+      end)
+      |> maybe_add_branch(match in ["auto", "prefix"], fn ->
+        prefix_candidates_query(nfc, key)
+      end)
+      |> maybe_add_branch(
+        match == "auto" and include_definitions_match? and
+          String.length(original) >= @min_definition_query_len,
+        fn -> definition_candidates_query(original) end
+      )
 
-    rows =
+    Enum.reduce(branches, fn next_q, acc_q -> union_all(acc_q, ^next_q) end)
+  end
+
+  defp maybe_add_branch(list, true, fun), do: list ++ [fun.()]
+  defp maybe_add_branch(list, false, _fun), do: list
+
+  defp exact_candidates_query(original, nfc, key) do
+    from(sd in SearchDocument,
+      join: e in Entry,
+      on: e.id == sd.entry_id,
+      where: e.status == "published" and is_nil(e.deleted_at),
+      where: sd.search_key == ^key,
+      select: %{
+        id: type(sd.entry_id, :binary_id),
+        lemma: type(fragment("COALESCE(?, '')", sd.lemma_text), :string),
+        script: type(sd.script_code, :string),
+        part_of_speech: type(sd.part_of_speech, :string),
+        short_definition: type(sd.short_definition, :string),
+        match_type:
+          type(
+            fragment(
+              "CASE ? WHEN 'lemma' THEN CASE WHEN COALESCE(?, ?) = ? THEN 'exact' WHEN ? = ? THEN 'nfc' ELSE 'search_key' END WHEN 'variant' THEN 'variant' WHEN 'morphology' THEN 'morphology' ELSE 'search_key' END",
+              sd.match_kind,
+              sd.form_text,
+              sd.lemma_text,
+              ^original,
+              sd.normalized_text,
+              ^nfc
+            ),
+            :string
+          ),
+        matched_form: type(fragment("COALESCE(?, ?)", sd.form_text, sd.lemma_text), :string),
+        verified: type(sd.is_verified, :boolean),
+        rank:
+          type(
+            fragment(
+              "CASE ? WHEN 'lemma' THEN CASE WHEN COALESCE(?, ?) = ? THEN 1 WHEN ? = ? THEN 2 ELSE 3 END WHEN 'variant' THEN 4 WHEN 'morphology' THEN 5 ELSE 3 END",
+              sd.match_kind,
+              sd.form_text,
+              sd.lemma_text,
+              ^original,
+              sd.normalized_text,
+              ^nfc
+            ),
+            :integer
+          ),
+        needs_def: type(fragment("FALSE"), :boolean)
+      }
+    )
+  end
+
+  defp prefix_candidates_query(nfc, key) do
+    pattern = "#{escape_like(key)}%"
+
+    base =
       from(sd in SearchDocument,
         join: e in Entry,
         on: e.id == sd.entry_id,
         where: e.status == "published" and is_nil(e.deleted_at),
-        where: sd.search_key == ^key,
-        order_by: [
-          asc:
-            fragment(
-              "CASE ? WHEN 'lemma' THEN 1 WHEN 'variant' THEN 2 WHEN 'morphology' THEN 3 ELSE 4 END",
-              sd.match_kind
-            ),
-          asc: sd.lemma_text,
-          asc: sd.entry_id,
-          asc: sd.id
-        ],
-        limit: ^fetch_limit,
-        select: {
-          sd.entry_id,
-          sd.lemma_text,
-          sd.form_text,
-          sd.normalized_text,
-          sd.search_key,
-          sd.match_kind,
-          sd.script_code,
-          sd.is_verified,
-          sd.part_of_speech,
-          sd.short_definition
+        where: sd.match_kind == "lemma" and sd.search_key != ^key,
+        select: %{
+          id: type(sd.entry_id, :binary_id),
+          lemma: type(fragment("COALESCE(?, '')", sd.lemma_text), :string),
+          script: type(sd.script_code, :string),
+          part_of_speech: type(sd.part_of_speech, :string),
+          short_definition: type(sd.short_definition, :string),
+          match_type: type(fragment("'prefix'::text"), :string),
+          matched_form: type(fragment("COALESCE(?, '')", sd.lemma_text), :string),
+          verified: type(sd.is_verified, :boolean),
+          rank: type(fragment("6"), :integer),
+          needs_def: type(fragment("FALSE"), :boolean)
         }
       )
-      |> Repo.all()
 
-    hits =
-      Enum.map(rows, fn {entry_id, lemma_text, form_text, normalized, _search_key, match_kind,
-                         script, verified, pos, short_def} ->
-        matched_form = form_text || lemma_text
-
-        match_type =
-          case match_kind do
-            "lemma" ->
-              cond do
-                matched_form == original -> "exact"
-                normalized == nfc -> "nfc"
-                true -> "search_key"
-              end
-
-            "variant" ->
-              "variant"
-
-            "morphology" ->
-              "morphology"
-
-            _ ->
-              "search_key"
-          end
-
-        hit(entry_id, lemma_text, script, verified, match_type, matched_form, pos, short_def)
-      end)
-
-    acc ++ hits
-  end
-
-  defp maybe_exact_document_matches(acc, _, _, _, _, _), do: acc
-
-  defp maybe_prefix_matches(acc, nfc, key, match, limit) when match in ["auto", "prefix"] do
-    if unique_entry_count(acc) > limit do
-      acc
+    if key == nfc do
+      where(base, [sd], like(sd.search_key, ^pattern))
     else
-      pattern = "#{escape_like(key)}%"
-      fetch_limit = query_fetch_limit(limit)
+      nfc_pattern = "#{escape_like(nfc)}%"
 
-      base_query =
-        from(sd in SearchDocument,
-          join: e in Entry,
-          on: e.id == sd.entry_id,
-          where: e.status == "published" and is_nil(e.deleted_at),
-          where: sd.match_kind == "lemma" and sd.search_key != ^key,
-          order_by: [asc: sd.lemma_text, asc: sd.entry_id],
-          limit: ^fetch_limit,
-          select: {
-            sd.entry_id,
-            sd.lemma_text,
-            sd.script_code,
-            sd.is_verified,
-            sd.part_of_speech,
-            sd.short_definition
-          }
-        )
-
-      query =
-        if key == nfc do
-          where(base_query, [sd], like(sd.search_key, ^pattern))
-        else
-          nfc_pattern = "#{escape_like(nfc)}%"
-
-          where(
-            base_query,
-            [sd],
-            like(sd.search_key, ^pattern) or like(sd.normalized_text, ^nfc_pattern)
-          )
-        end
-
-      hits =
-        query
-        |> Repo.all()
-        |> Enum.map(fn {entry_id, lemma, script, verified, pos, short_def} ->
-          hit(entry_id, lemma, script, verified, "prefix", lemma, pos, short_def)
-        end)
-
-      acc ++ hits
+      where(
+        base,
+        [sd],
+        like(sd.search_key, ^pattern) or like(sd.normalized_text, ^nfc_pattern)
+      )
     end
   end
 
-  defp maybe_prefix_matches(acc, _, _, _, _), do: acc
+  defp definition_candidates_query(original) do
+    pattern = "%#{escape_like(original)}%"
 
-  defp maybe_definition_matches(acc, original, true, limit) do
-    # `LIKE '%term%'` needs at least 3 characters to utilize the GIN pg_trgm index.
-    if String.length(original) < @min_definition_query_len or unique_entry_count(acc) > limit do
-      acc
+    from(d in Definition,
+      join: e in Entry,
+      on: e.id == d.entry_id,
+      join: l in Lemma,
+      on: l.entry_id == e.id and l.is_primary == true,
+      where: is_nil(e.deleted_at) and e.status == "published" and d.status == "published",
+      where: like(d.definition_text, ^pattern),
+      select: %{
+        id: type(e.id, :binary_id),
+        lemma: type(l.lemma_text, :string),
+        script: type(l.script_code, :string),
+        part_of_speech: type(fragment("NULL::text"), :string),
+        short_definition: type(fragment("NULL::text"), :string),
+        match_type: type(fragment("'definition'::text"), :string),
+        matched_form: type(l.lemma_text, :string),
+        verified: type(e.is_verified, :boolean),
+        rank: type(fragment("7"), :integer),
+        needs_def: type(fragment("TRUE"), :boolean)
+      }
+    )
+  end
+
+  ## Keyset cursor helpers
+
+  defp maybe_apply_cursor(query, nil), do: query
+
+  defp maybe_apply_cursor(query, %{rank: r, lemma: l, id: id}) do
+    where(
+      query,
+      [d],
+      d.rank > ^r or
+        (d.rank == ^r and d.lemma > ^l) or
+        (d.rank == ^r and d.lemma == ^l and d.id > type(^id, :binary_id))
+    )
+  end
+
+  defp encode_cursor(rank, lemma, id) do
+    %{"r" => rank, "l" => lemma, "i" => id}
+    |> Jason.encode!()
+    |> Base.url_encode64(padding: false)
+  end
+
+  defp decode_cursor(nil), do: {:ok, nil}
+  defp decode_cursor(""), do: {:ok, nil}
+
+  defp decode_cursor(raw) when is_binary(raw) do
+    with {:ok, json} <- Base.url_decode64(raw, padding: false),
+         {:ok, %{"r" => rank, "l" => lemma, "i" => id}}
+         when is_integer(rank) and rank in 1..7 and is_binary(lemma) <- Jason.decode(json),
+         {:ok, uuid} <- Validators.cast_uuid(id) do
+      {:ok, %{rank: rank, lemma: lemma, id: uuid}}
     else
-      pattern = "%#{escape_like(original)}%"
-      fetch_limit = query_fetch_limit(limit)
-
-      rows =
-        from(d in Definition,
-          join: e in Entry,
-          on: e.id == d.entry_id,
-          join: l in Lemma,
-          on: l.entry_id == e.id and l.is_primary == true,
-          where: is_nil(e.deleted_at) and e.status == "published" and d.status == "published",
-          where: like(d.definition_text, ^pattern),
-          order_by: [asc: l.lemma_text, asc: e.id],
-          limit: ^fetch_limit,
-          select: {l.lemma_text, l.script_code, e.id, e.is_verified, l.lemma_text}
-        )
-        |> Repo.all()
-
-      hits =
-        Enum.map(rows, fn {lemma, script, entry_id, verified, form} ->
-          hit(entry_id, lemma, script, verified, "definition", form, nil, nil, true)
-        end)
-
-      acc ++ hits
+      _ -> {:error, :invalid_cursor}
     end
   end
 
-  defp maybe_definition_matches(acc, _, _, _), do: acc
+  defp decode_cursor(_), do: {:error, :invalid_cursor}
 
-  defp hit(
-         entry_id,
-         lemma,
-         script,
-         verified,
-         match_type,
-         matched_form,
-         pos,
-         short_def,
-         needs_def? \\ false
-       ) do
-    %{
-      id: entry_id,
-      lemma: lemma,
-      script: script,
-      part_of_speech: pos,
-      short_definition: short_def,
-      match_type: match_type,
-      matched_form: matched_form,
-      verified: verified,
-      _rank: Map.get(@rank, match_type, 99),
-      _needs_def: needs_def?
-    }
-  end
+  ## Formatting & validation helpers
 
-  defp rank_and_dedupe(results) do
-    results
-    |> Enum.sort_by(&{&1._rank, &1.lemma, &1.id})
-    |> Enum.reduce({[], MapSet.new()}, fn item, {acc, seen} ->
-      if MapSet.member?(seen, item.id) do
-        {acc, seen}
-      else
-        {[Map.delete(item, :_rank) | acc], MapSet.put(seen, item.id)}
-      end
-    end)
-    |> elem(0)
-    |> Enum.reverse()
-  end
+  defp validate_match(match) when match in @valid_matches, do: :ok
+  defp validate_match(_), do: {:error, :invalid_match}
 
   defp maybe_attach_definitions([], _), do: []
 
@@ -384,14 +392,6 @@ defmodule Mdictionary.Search do
       end
     end)
   end
-
-  defp unique_entry_count(hits) do
-    hits
-    |> Enum.reduce(MapSet.new(), &MapSet.put(&2, &1.id))
-    |> MapSet.size()
-  end
-
-  defp query_fetch_limit(limit), do: min(max(limit * 2 + 1, 50), 300)
 
   defp clamp_limit(n) when is_integer(n) and n > 0, do: min(n, @max_limit)
   defp clamp_limit(_), do: @default_limit

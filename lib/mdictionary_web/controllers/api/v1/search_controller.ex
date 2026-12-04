@@ -17,10 +17,13 @@ defmodule MdictionaryWeb.Api.V1.SearchController do
         _ -> true
       end
 
+    cursor = Map.get(params, "cursor")
+
     with {:ok, result} <-
            Search.search(q,
              match: match,
              limit: limit,
+             cursor: cursor,
              include_definitions: include_definitions
            ) do
       json(conn, result)

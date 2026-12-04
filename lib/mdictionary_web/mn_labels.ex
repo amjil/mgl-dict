@@ -261,6 +261,7 @@ defmodule MdictionaryWeb.MnLabels do
   def audit_action("import.batch_created"), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠦᠦᠰᠬᠡᠭᠰᠡᠨ"
   def audit_action("import.batch_validated"), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠰᠢᠯᠭᠠᠭᠰᠠᠨ"
   def audit_action("import.batch_committed"), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠭᠦᠢᠴᠡᠳᠬᠡᠭᠰᠡᠨ"
+  def audit_action("import.files_cleaned"), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠶᠢᠨ ᠹᠠᠶᠢᠯ ᠴᠡᠪᠡᠷᠯᠡᠭᠰᠡᠨ"
   def audit_action("search.index_rebuilt"), do: "ᠬᠠᠶᠢᠯᠲᠠ ᠶᠢᠨ ᠵᠠᠭᠠᠭᠴᠢ ᠰᠢᠨᠡᠴᠢᠯᠡᠭᠰᠡᠨ"
   def audit_action(other) when is_binary(other), do: other
   def audit_action(_), do: "—"
