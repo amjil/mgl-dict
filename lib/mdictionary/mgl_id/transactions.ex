@@ -1,6 +1,6 @@
 defmodule Mdictionary.MglId.Transactions do
   @moduledoc """
-  Server-side OIDC login transactions kept in the Plug session.
+  OIDC login transactions stored in the encrypted, signed Plug session cookie.
 
   Several concurrent transactions are kept so a second tab does not overwrite
   an earlier `state` / PKCE verifier. Each transaction is single use.

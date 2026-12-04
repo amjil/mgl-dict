@@ -31,10 +31,10 @@ defmodule MdictionaryWeb.MglAuthController do
 
         {:error, reason} ->
           Logger.warning("mgl_id authorize failed reason=#{inspect(reason)}")
-          error_page(conn, 503, "Mgl ID is unavailable. Please try again later.")
+          error_page(conn, 503, :unavailable, "ᠨᠡᠪᠲᠡᠷᠡᠬᠦ ᠦᠢᠯᠡᠴᠢᠯᠡᠭᠡ ᠲᠦᠷ ᠠᠵᠢᠯᠯᠠᠬᠤ ᠦᠭᠡᠢ ᠪᠠᠶᠢᠨ᠎ᠠ")
       end
     else
-      error_page(conn, 503, "Mgl ID sign-in is not configured.")
+      error_page(conn, 503, :not_configured, "ᠨᠡᠪᠲᠡᠷᠡᠬᠦ ᠦᠢᠯᠡᠴᠢᠯᠡᠭᠡ ᠲᠣᠬᠢᠷᠠᠭᠤᠯᠤᠭᠳᠠᠭᠠᠳᠦᠢ")
     end
   end
 
@@ -42,7 +42,7 @@ defmodule MdictionaryWeb.MglAuthController do
   def callback(conn, %{"error" => error} = params) do
     {conn, _return_to} = take_return_to(conn, params["state"])
     Logger.info("mgl_id callback error=#{inspect(error)}")
-    error_page(conn, 401, "Sign-in with Mgl ID was cancelled or denied.")
+    error_page(conn, 401, :denied, "ᠨᠡᠪᠲᠡᠷᠡᠯᠲᠡ ᠴᠤᠴᠠᠯᠠᠭᠳᠠᠭᠰᠠᠨ ᠪᠤᠶᠤ ᠲᠠᠲᠠᠭᠠᠯᠵᠠᠭᠳᠠᠭᠰᠠᠨ")
   end
 
   def callback(conn, %{"code" => code, "state" => state})
@@ -51,15 +51,24 @@ defmodule MdictionaryWeb.MglAuthController do
       {conn, result} = Transactions.take(conn, state)
 
       case result do
-        {:ok, txn} -> finish(conn, code, txn)
-        {:error, _} -> error_page(conn, 400, "Your sign-in session expired. Please try again.")
+        {:ok, txn} ->
+          finish(conn, code, txn)
+
+        {:error, _} ->
+          error_page(
+            conn,
+            400,
+            :expired,
+            "ᠨᠡᠪᠲᠡᠷᠡᠬᠦ ᠬᠤᠭᠤᠴᠠᠭ᠎ᠠ ᠳᠠᠭᠤᠰᠤᠭᠰᠠᠨ᠂ ᠳᠠᠬᠢᠨ ᠣᠷᠣᠯᠳᠣᠭᠠᠷᠠᠢ"
+          )
       end
     else
-      error_page(conn, 503, "Mgl ID sign-in is not configured.")
+      error_page(conn, 503, :not_configured, "ᠨᠡᠪᠲᠡᠷᠡᠬᠦ ᠦᠢᠯᠡᠴᠢᠯᠡᠭᠡ ᠲᠣᠬᠢᠷᠠᠭᠤᠯᠤᠭᠳᠠᠭᠠᠳᠦᠢ")
     end
   end
 
-  def callback(conn, _params), do: error_page(conn, 400, "Invalid sign-in response.")
+  def callback(conn, _params),
+    do: error_page(conn, 400, :invalid_response, "ᠪᠤᠷᠤᠭᠤ ᠬᠠᠷᠢᠭᠤ ᠢᠷᠡᠯ᠎ᠡ")
 
   @doc "Ends the local admin session."
   def logout(conn, _params) do
@@ -82,10 +91,15 @@ defmodule MdictionaryWeb.MglAuthController do
         |> redirect(to: return_to)
 
       {:error, :not_granted} ->
-        error_page(conn, 403, "This account is not allowed to use the dictionary admin.")
+        error_page(
+          conn,
+          403,
+          :not_granted,
+          "ᠡᠨᠡ ᠪᠦᠷᠢᠳᠬᠡᠯ ᠵᠠᠰᠠᠭᠤᠷᠢ ᠳᠤ ᠨᠡᠪᠲᠡᠷᠡᠬᠦ ᠡᠷᠬᠡ ᠦᠭᠡᠢ"
+        )
 
       {:error, _reason} ->
-        error_page(conn, 401, "Sign-in with Mgl ID failed. Please try again.")
+        error_page(conn, 401, :failed, "ᠨᠡᠪᠲᠡᠷᠡᠵᠦ ᠴᠢᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ᠂ ᠳᠠᠬᠢᠨ ᠣᠷᠣᠯᠳᠣᠭᠠᠷᠠᠢ")
     end
   end
 
@@ -96,21 +110,8 @@ defmodule MdictionaryWeb.MglAuthController do
     end
   end
 
-  defp error_page(conn, status, message) do
-    body = """
-    <!doctype html>
-    <html lang="en">
-      <head><meta charset="utf-8"><title>Sign-in</title></head>
-      <body style="font-family: system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1rem;">
-        <p>#{Plug.HTML.html_escape(message)}</p>
-        <p><a href="/auth/mgl">Sign in with Mgl ID</a> · <a href="/">ᠮᠣᠩᠭᠣᠯ ᠲᠣᠯᠢ</a></p>
-      </body>
-    </html>
-    """
-
-    conn
-    |> put_resp_content_type("text/html")
-    |> send_resp(status, body)
+  defp error_page(conn, status, code, message) do
+    MdictionaryWeb.AdminAuth.render_status_page(conn, status, code, message, show_login?: true)
   end
 
   # Only same-site absolute paths; anything else falls back to the admin home.

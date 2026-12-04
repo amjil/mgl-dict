@@ -14,8 +14,7 @@ config :mdictionary,
   # Override via MGL_COMMON_UI_PATH / MGL_WEB_IME_PATH
   # From config/ → ../../../.. = projects/, then js/<package>
   mgl_common_ui_path: Path.expand("../../../../js/mgl-common-ui.js", __DIR__),
-  mgl_web_ime_path: Path.expand("../../../../js/mgl-web-ime.js", __DIR__),
-  ime_base_url: "http://dev1:3003"
+  mgl_web_ime_path: Path.expand("../../../../js/mgl-web-ime.js", __DIR__)
 
 # Mgl ID (mgl-id) OIDC login for /admin. Credentials come from MGL_ID_* in runtime.exs.
 config :mdictionary, Mdictionary.MglId,

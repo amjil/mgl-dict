@@ -23,7 +23,7 @@ defmodule MdictionaryWeb.Admin.AdminAuthTest do
   describe "HTTP /admin pipeline guard" do
     test "unauthenticated request returns 401 when admin_login_url is not set", %{conn: conn} do
       conn = get(conn, ~p"/admin")
-      assert response(conn, 401) =~ "Unauthorized"
+      assert html_response(conn, 401) =~ ~s(data-auth-error="unauthorized")
     end
 
     test "unauthenticated request redirects when admin_login_url is configured", %{conn: conn} do
@@ -42,7 +42,7 @@ defmodule MdictionaryWeb.Admin.AdminAuthTest do
         })
         |> get(~p"/admin")
 
-      assert response(conn, 403) =~ "Forbidden"
+      assert html_response(conn, 403) =~ ~s(data-auth-error="forbidden")
     end
   end
 

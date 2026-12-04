@@ -20,10 +20,7 @@ let activeTarget = null
 let disconnectObserver = null
 
 function readBaseUrl() {
-  return (
-    document.querySelector("meta[name='mgl-ime-url']")?.getAttribute("content") ||
-    "http://dev1:3003"
-  )
+  return (document.querySelector("meta[name='mgl-ime-url']")?.getAttribute("content") || "").trim()
 }
 
 function loadPreference() {
@@ -76,12 +73,13 @@ function attachTo(el) {
 
   destroyActive()
   activeTarget = el
+  const baseUrl = readBaseUrl()
   activeIme = new MglIME({
     target: el,
     profile: "auto",
     keyboard: "auto",
     mode: "mongol",
-    baseUrl: readBaseUrl(),
+    ...(baseUrl ? {baseUrl} : {}),
     mount: document.body,
   })
 }

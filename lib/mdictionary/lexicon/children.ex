@@ -27,7 +27,7 @@ defmodule Mdictionary.Lexicon.Children do
       query =
         from(r in LexicalRelation,
           where: r.source_entry_id == ^uuid or (r.is_symmetric and r.target_entry_id == ^uuid),
-          preload: [:target_entry, :source_entry]
+          preload: [target_entry: :lemmas, source_entry: :lemmas]
         )
 
       query = if type, do: where(query, [r], r.relation_type == ^type), else: query

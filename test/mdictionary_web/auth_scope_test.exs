@@ -39,7 +39,7 @@ defmodule MdictionaryWeb.AuthScopeTest do
         |> Plug.Test.init_test_session(%{"current_scopes" => ["other:scope"]})
         |> get("/admin")
 
-      assert text_response(conn, 403) =~ "Forbidden"
+      assert html_response(conn, 403) =~ ~s(data-auth-error="forbidden")
     end
 
     test "review-only session cannot open manage pages" do

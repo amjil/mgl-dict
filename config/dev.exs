@@ -17,9 +17,9 @@ config :mdictionary, Mdictionary.Repo,
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
 config :mdictionary, MdictionaryWeb.Endpoint,
-  # Binding to loopback ipv4 address prevents access from other machines.
-  # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
-  http: [ip: {127, 0, 0, 1}],
+  # Bind to all IPv4 interfaces so other machines on the LAN can reach it.
+  # Use `ip: {127, 0, 0, 1}` to restrict access to this machine only.
+  http: [ip: {0, 0, 0, 0}],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -93,4 +93,5 @@ config :phoenix_live_view,
 # (MGL_ID_ENABLED=true) so the real login flow can be exercised.
 config :mdictionary,
   open_admin: System.get_env("MGL_ID_ENABLED") not in ~w(true 1),
-  trust_header_auth: true
+  trust_header_auth: true,
+  ime_base_url: "http://dev1:3003"

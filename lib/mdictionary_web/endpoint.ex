@@ -1,14 +1,16 @@
 defmodule MdictionaryWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :mdictionary
 
-  # The session will be stored in the cookie and signed,
-  # this means its contents can be read but not tampered with.
-  # Set :encryption_salt if you would also like to encrypt it.
+  # The session is both signed and encrypted so OIDC transaction data
+  # (such as PKCE code_verifier) is confidential and tamper-proof.
   @session_options [
     store: :cookie,
     key: "_mdictionary_key",
     signing_salt: "yS8tdaTr",
-    same_site: "Lax"
+    encryption_salt: "9kP2xLmQ",
+    same_site: "Lax",
+    http_only: true,
+    secure: Application.compile_env(:mdictionary, :secure_session_cookie, false)
   ]
 
   socket "/live", Phoenix.LiveView.Socket,

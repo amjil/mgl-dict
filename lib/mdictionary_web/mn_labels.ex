@@ -108,7 +108,101 @@ defmodule MdictionaryWeb.MnLabels do
 
   def tag_label(nil), do: "—"
   def tag_label(%{label_mn: mn}) when is_binary(mn) and mn != "", do: mn
-  def tag_label(%{code: code}), do: code
+  def tag_label(%{code: code}), do: tag_code(code)
+
+  def tag_code("pl"), do: "ᠣᠯᠠᠨ ᠲᠣᠭ᠎ᠠ"
+  def tag_code("sg"), do: "ᠭᠠᠩᠴᠠ ᠲᠣᠭ᠎ᠠ"
+  def tag_code("gen"), do: "ᠬᠠᠷᠢᠶᠠᠯᠠᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"
+  def tag_code("dat"), do: "ᠥᠭᠬᠦ ᠣᠷᠣᠰᠢᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"
+  def tag_code("acc"), do: "ᠵᠢᠭᠠᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"
+  def tag_code("abl"), do: "ᠭᠠᠷᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"
+  def tag_code("ins"), do: "ᠦᠢᠯᠡᠳᠬᠦ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"
+  def tag_code("com"), do: "ᠬᠠᠮᠲᠤᠷᠠᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"
+  def tag_code("refl"), do: "ᠡᠵᠡᠨ ᠳᠦ ᠬᠠᠮᠠᠭᠠᠲᠤ"
+  def tag_code("past"), do: "ᠥᠩᠭᠡᠷᠡᠭᠰᠡᠨ ᠴᠠᠭ"
+  def tag_code("pres"), do: "ᠣᠳᠣ ᠴᠠᠭ"
+  def tag_code("fut"), do: "ᠢᠷᠡᠭᠡᠳᠦᠢ ᠴᠠᠭ"
+  def tag_code("imp"), do: "ᠵᠠᠬᠢᠷᠠᠬᠤ ᠲᠥᠯᠥᠪ"
+  def tag_code(code) when is_binary(code), do: code
+  def tag_code(_), do: "—"
+
+  def language_label("mn"), do: "ᠮᠣᠩᠭᠣᠯ"
+  def language_label("zh"), do: "ᠬᠢᠲᠠᠳ"
+  def language_label("en"), do: "ᠠᠩᠭᠯᠢ"
+  def language_label("sa"), do: "ᠰᠠᠩᠰᠺᠷᠢᠲ"
+  def language_label("bo"), do: "ᠲᠥᠪᠡᠳ"
+  def language_label("xgn"), do: "ᠡᠷᠲᠡᠨ ᠦ ᠮᠣᠩᠭᠣᠯ"
+  def language_label(other) when is_binary(other) and other != "", do: other
+  def language_label(_), do: "—"
+
+  def script_label("Mong"), do: "ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ"
+  def script_label("Cyrl"), do: "ᠺᠢᠷᠢᠯ"
+  def script_label("Latn"), do: "ᠯᠠᠲᠢᠨ"
+  def script_label(other) when is_binary(other) and other != "", do: other
+  def script_label(_), do: "—"
+
+  @doc "Translates stored English batch-level import error strings into Traditional Mongolian."
+  def import_batch_error("Import file is empty"), do: "ᠹᠠᠶᠢᠯ ᠬᠣᠭᠣᠰᠣᠨ ᠪᠠᠶᠢᠨ᠎ᠠ"
+  def import_batch_error("Import file is missing"), do: "ᠹᠠᠶᠢᠯ ᠣᠯᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ"
+  def import_batch_error("Unable to read import file"), do: "ᠹᠠᠶᠢᠯ ᠤᠩᠰᠢᠵᠤ ᠴᠢᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ"
+  def import_batch_error("Malformed CSV syntax"), do: "CSV ᠪᠦᠲᠦᠴᠡ ᠪᠤᠷᠤᠭᠤ"
+  def import_batch_error("Malformed JSON payload"), do: "JSON ᠪᠦᠲᠦᠴᠡ ᠪᠤᠷᠤᠭᠤ"
+  def import_batch_error("Import parsing failed"), do: "ᠹᠠᠶᠢᠯ ᠵᠠᠳᠠᠯᠵᠤ ᠴᠢᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ"
+
+  def import_batch_error("Validation failed due to internal error"),
+    do: "ᠰᠢᠯᠭᠠᠯᠲᠠ ᠠᠮᠵᠢᠯᠲᠠ ᠦᠭᠡᠢ"
+
+  def import_batch_error("Import commit failed due to internal error"),
+    do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠠᠮᠵᠢᠯᠲᠠ ᠦᠭᠡᠢ"
+
+  def import_batch_error("Invalid JSON item at row " <> _), do: "JSON ᠮᠥᠷ ᠦᠨ ᠪᠦᠲᠦᠴᠡ ᠪᠤᠷᠤᠭᠤ"
+  def import_batch_error("Invalid JSONL object at line " <> _), do: "JSONL ᠮᠥᠷ ᠦᠨ ᠪᠦᠲᠦᠴᠡ ᠪᠤᠷᠤᠭᠤ"
+  def import_batch_error(msg) when is_binary(msg), do: msg
+  def import_batch_error(_), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠠᠮᠵᠢᠯᠲᠠ ᠦᠭᠡᠢ"
+
+  @doc "Translates semicolon-delimited stored English import record errors into Traditional Mongolian."
+  def import_record_error(msg) when is_binary(msg) do
+    msg
+    |> String.split("; ", trim: true)
+    |> Enum.map_join("᠂ ", &translate_record_issue/1)
+  end
+
+  def import_record_error(_), do: "—"
+
+  defp translate_record_issue("Missing lemma_text"), do: "ᠲᠣᠯᠤᠭᠠᠢ ᠦᠭᠡ ᠳᠤᠲᠠᠭᠤ"
+  defp translate_record_issue("Missing definition_text"), do: "ᠲᠠᠶᠢᠯᠪᠤᠷᠢ ᠳᠤᠲᠠᠭᠤ"
+  defp translate_record_issue("Missing part_of_speech"), do: "ᠦᠭᠡ ᠶᠢᠨ ᠠᠶᠢᠮᠠᠭ ᠳᠤᠲᠠᠭᠤ"
+
+  defp translate_record_issue("Unknown part_of_speech: " <> code),
+    do: "ᠦᠭᠡ ᠶᠢᠨ ᠠᠶᠢᠮᠠᠭ ᠲᠠᠨᠢᠭᠳᠠᠬᠤ ᠦᠭᠡᠢ (#{code})"
+
+  defp translate_record_issue("entry_code already exists: " <> code),
+    do: "ᠺᠣᠳ ᠳᠠᠪᠬᠤᠴᠠᠭᠰᠠᠨ (#{code})"
+
+  defp translate_record_issue("Duplicate entry_code in batch: " <> code),
+    do: "ᠪᠦᠯᠦᠭ ᠳᠣᠲᠣᠷ᠎ᠠ ᠺᠣᠳ ᠳᠠᠪᠬᠤᠴᠠᠭᠰᠠᠨ (#{code})"
+
+  defp translate_record_issue("Lemma already exists: " <> lemma),
+    do: "ᠲᠣᠯᠤᠭᠠᠢ ᠦᠭᠡ ᠳᠠᠪᠬᠤᠴᠠᠭᠰᠠᠨ (#{lemma})"
+
+  defp translate_record_issue("Duplicate lemma in batch: " <> lemma),
+    do: "ᠪᠦᠯᠦᠭ ᠳᠣᠲᠣᠷ᠎ᠠ ᠲᠣᠯᠤᠭᠠᠢ ᠦᠭᠡ ᠳᠠᠪᠬᠤᠴᠠᠭᠰᠠᠨ (#{lemma})"
+
+  defp translate_record_issue("Import batch missing source"), do: "ᠡᠬᠢ ᠰᠤᠷᠪᠤᠯᠵᠢ ᠳᠤᠲᠠᠭᠤ"
+  defp translate_record_issue("Source not found"), do: "ᠡᠬᠢ ᠰᠤᠷᠪᠤᠯᠵᠢ ᠣᠯᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ"
+
+  defp translate_record_issue("Source license is not clear/publishable"),
+    do: "ᠵᠥᠪᠰᠢᠶᠡᠷᠡᠯᠲᠡᠢ ᠡᠬᠢ ᠰᠤᠷᠪᠤᠯᠵᠢ ᠬᠡᠷᠡᠭᠲᠡᠢ"
+
+  defp translate_record_issue("failed to create entry"), do: "ᠦᠭᠡ ᠦᠦᠰᠬᠡᠵᠦ ᠴᠢᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ"
+  defp translate_record_issue("entry_code " <> _), do: "ᠺᠣᠳ ᠪᠤᠷᠤᠭᠤ ᠪᠤᠶᠤ ᠳᠠᠪᠬᠤᠴᠠᠭᠰᠠᠨ"
+  defp translate_record_issue(other), do: other
+
+  def source_field_error(:name), do: "ᠨᠡᠷ᠎ᠡ ᠣᠷᠤᠭᠤᠯᠤᠨ᠎ᠠ ᠤᠤ"
+  def source_field_error(:license_code), do: "ᠵᠥᠪᠰᠢᠶᠡᠷᠡᠯ ᠦᠨ ᠺᠣᠳ ᠣᠷᠤᠭᠤᠯᠤᠨ᠎ᠠ ᠤᠤ"
+  def source_field_error(:license_url), do: "http/https ᠬᠣᠯᠪᠣᠭᠠᠰᠤ ᠣᠷᠤᠭᠤᠯᠤᠨ᠎ᠠ ᠤᠤ"
+  def source_field_error(:publication_year), do: "ᠵᠥᠪ ᠣᠨ ᠣᠷᠤᠭᠤᠯᠤᠨ᠎ᠠ ᠤᠤ"
+  def source_field_error(_), do: "ᠪᠤᠷᠤᠭᠤ ᠤᠳᠬ᠎ᠠ"
 
   def written_form_type_options do
     [

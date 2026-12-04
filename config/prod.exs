@@ -23,7 +23,8 @@ config :mdictionary, MdictionaryWeb.Endpoint,
 # Production: identity only comes from verified upstream plugs / signed session.
 config :mdictionary,
   open_admin: false,
-  trust_header_auth: false
+  trust_header_auth: false,
+  secure_session_cookie: true
 
 # Do not print debug messages in production
 config :logger, level: :info

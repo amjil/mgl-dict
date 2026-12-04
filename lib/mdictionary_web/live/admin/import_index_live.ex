@@ -15,6 +15,7 @@ defmodule MdictionaryWeb.Admin.ImportIndexLive do
      socket
      |> assign(
        page_title: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ",
+       show_paste: false,
        batches: Imports.list_batches(),
        sources: Sources.list_sources(),
        upload_form:
@@ -43,6 +44,10 @@ defmodule MdictionaryWeb.Admin.ImportIndexLive do
   @impl true
   def handle_event("validate_upload", %{"upload" => params}, socket) do
     {:noreply, assign(socket, upload_form: to_form(params, as: :upload))}
+  end
+
+  def handle_event("toggle_paste", _params, socket) do
+    {:noreply, assign(socket, show_paste: not socket.assigns.show_paste)}
   end
 
   def handle_event("cancel_upload", %{"ref" => ref}, socket) do
@@ -155,7 +160,12 @@ defmodule MdictionaryWeb.Admin.ImportIndexLive do
 
         <div class="mn-field" phx-drop-target={@uploads.import_file.ref}>
           <label>ᠹᠠᠶᠢᠯ (<span class="mn-upright">5MB</span>)</label>
-          <.live_file_input upload={@uploads.import_file} class="mn-input mn-input-latin" />
+          <div class="mn-file-picker">
+            <.live_file_input upload={@uploads.import_file} class="mn-file-input-hidden" />
+            <label for={@uploads.import_file.ref} class="mn-btn">
+              ᠹᠠᠶᠢᠯ ᠰᠣᠩᠭᠣᠬᠤ
+            </label>
+          </div>
 
           <div :for={entry <- @uploads.import_file.entries} class="mn-card-meta">
             <span class="mn-upright">{entry.client_name} ({entry.progress}%)</span>
@@ -180,10 +190,21 @@ defmodule MdictionaryWeb.Admin.ImportIndexLive do
         <button type="submit" class="mn-btn mn-btn-primary">ᠠᠴᠢᠶᠠᠯᠠᠵᠤ ᠰᠢᠯᠭᠠᠬᠤ</button>
       </.form>
 
-      <details class="mn-panel mn-panel--soft">
-        <summary class="mn-h2" style="cursor:pointer">ᠪᠢᠴᠢᠪᠦᠷᠢ ᠨᠠᠭᠠᠬᠤ</summary>
+      <section class="mn-panel mn-panel--soft">
+        <div class="mn-admin-actions">
+          <h2 class="mn-h2">ᠪᠢᠴᠢᠪᠦᠷᠢ ᠨᠠᠭᠠᠬᠤ</h2>
+          <button type="button" class="mn-btn mn-btn-subtle" phx-click="toggle_paste">
+            {if @show_paste, do: "ᠬᠠᠭᠠᠬᠤ", else: "ᠨᠡᠭᠡᠭᠡᠬᠦ"}
+          </button>
+        </div>
 
-        <.form for={@paste_form} id="import-form" phx-submit="create" class="mn-form-col">
+        <.form
+          :if={@show_paste}
+          for={@paste_form}
+          id="import-form"
+          phx-submit="create"
+          class="mn-form-col"
+        >
           <div class="mn-field">
             <label for="paste-name">ᠨᠡᠷ᠎ᠡ</label>
             <input
@@ -230,7 +251,7 @@ defmodule MdictionaryWeb.Admin.ImportIndexLive do
 
           <button type="submit" class="mn-btn mn-btn-primary">ᠰᠢᠯᠭᠠᠬᠤ</button>
         </.form>
-      </details>
+      </section>
 
       <section class="mn-panel">
         <h2 class="mn-h2">ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠶᠢᠨ ᠵᠢᠭᠰᠠᠭᠠᠯᠲᠠ</h2>

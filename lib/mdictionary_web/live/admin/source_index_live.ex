@@ -94,6 +94,9 @@ defmodule MdictionaryWeb.Admin.SourceIndexLive do
             data-mgl-ime
             required
           />
+          <span :if={@form[:name].errors != []} class="mn-field-error">
+            {MnLabels.source_field_error(:name)}
+          </span>
         </div>
 
         <div class="mn-field">
@@ -140,6 +143,9 @@ defmodule MdictionaryWeb.Admin.SourceIndexLive do
             value={@form[:publication_year].value}
             class="mn-input mn-input-latin"
           />
+          <span :if={@form[:publication_year].errors != []} class="mn-field-error">
+            {MnLabels.source_field_error(:publication_year)}
+          </span>
         </div>
 
         <div class="mn-field">
@@ -153,6 +159,9 @@ defmodule MdictionaryWeb.Admin.SourceIndexLive do
             class="mn-input mn-input-latin"
             required
           />
+          <span :if={@form[:license_code].errors != []} class="mn-field-error">
+            {MnLabels.source_field_error(:license_code)}
+          </span>
         </div>
 
         <div class="mn-field">
@@ -164,6 +173,9 @@ defmodule MdictionaryWeb.Admin.SourceIndexLive do
             value={@form[:license_url].value}
             class="mn-input mn-input-latin"
           />
+          <span :if={@form[:license_url].errors != []} class="mn-field-error">
+            {MnLabels.source_field_error(:license_url)}
+          </span>
         </div>
 
         <div class="mn-field">

@@ -9,6 +9,30 @@ _verb = Lexicon.ensure_part_of_speech!("verb", %{label_en: "verb", label_mn: "�
 _adj =
   Lexicon.ensure_part_of_speech!("adjective", %{label_en: "adjective", label_mn: "ᠲᠡᠮᠳᠡᠭ ᠦᠭᠡ"})
 
+for {code, en, mn} <- [
+      {"noun", "noun", "ᠨᠡᠷ᠎ᠡ ᠦᠭᠡ"},
+      {"verb", "verb", "ᠦᠢᠯᠡ ᠦᠭᠡ"},
+      {"adjective", "adjective", "ᠲᠡᠮᠳᠡᠭ ᠦᠭᠡ"},
+      {"adverb", "adverb", "ᠳᠠᠶᠢᠪᠤᠷ ᠦᠭᠡ"},
+      {"particle", "particle", "ᠰᠤᠯᠠ ᠦᠭᠡ"},
+      {"interjection", "interjection", "ᠠᠶᠠᠯᠭᠤ ᠦᠭᠡ"}
+    ] do
+  Lexicon.ensure_part_of_speech!(code, %{label_en: en, label_mn: mn})
+end
+
+for {code, en, mn} <- [
+      {"pl", "plural", "ᠣᠯᠠᠨ ᠲᠣᠭ᠎ᠠ"},
+      {"gen", "genitive", "ᠬᠠᠷᠢᠶᠠᠯᠠᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"},
+      {"dat", "dative-locative", "ᠥᠭᠬᠦ ᠣᠷᠣᠰᠢᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"},
+      {"acc", "accusative", "ᠵᠢᠭᠠᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"},
+      {"abl", "ablative", "ᠭᠠᠷᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"},
+      {"ins", "instrumental", "ᠦᠢᠯᠡᠳᠬᠦ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"},
+      {"com", "comitative", "ᠬᠠᠮᠲᠤᠷᠠᠬᠤ ᠶᠢᠨ ᠲᠡᠶᠢᠨ ᠶᠠᠯᠭᠠᠯ"},
+      {"refl", "reflexive", "ᠡᠵᠡᠨ ᠳᠦ ᠬᠠᠮᠠᠭᠠᠲᠤ"}
+    ] do
+  Lexicon.ensure_grammatical_tag!(code, %{label_en: en, label_mn: mn})
+end
+
 {:ok, source} =
   case Sources.list_sources() do
     [existing | _] ->

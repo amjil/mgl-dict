@@ -83,7 +83,9 @@ defmodule MdictionaryWeb.MglAuthControllerTest do
   test "a verified but ungranted subject is refused and gets no session", %{conn: conn} do
     {_, conn} = MglIdStub.sign_in(conn, %{"sub" => Ecto.UUID.generate()})
 
-    assert response(conn, 403) =~ "not allowed"
+    body = response(conn, 403)
+    assert body =~ ~s(data-auth-error="not_granted")
+    assert body =~ "ᠡᠷᠬᠡ ᠦᠭᠡᠢ"
     refute get_session(conn, "current_user_id")
     refute get_session(conn, "current_scopes")
   end
@@ -91,20 +93,20 @@ defmodule MdictionaryWeb.MglAuthControllerTest do
   test "a state that was never issued is rejected", %{conn: conn} do
     {_, conn} = MglIdStub.sign_in(conn, %{"sub" => @manager_sub}, state: "forged")
 
-    assert response(conn, 400) =~ "expired"
+    assert response(conn, 400) =~ ~s(data-auth-error="expired")
     refute get_session(conn, "current_user_id")
   end
 
   test "a nonce mismatch is rejected", %{conn: conn} do
     {_, conn} = MglIdStub.sign_in(conn, %{"sub" => @manager_sub}, nonce: "other")
 
-    assert response(conn, 401) =~ "failed"
+    assert response(conn, 401) =~ ~s(data-auth-error="failed")
     refute get_session(conn, "current_user_id")
   end
 
   test "a denied authorization renders a terminal page, not a redirect loop", %{conn: conn} do
     conn = get(conn, ~p"/oauth/callback?error=access_denied")
-    assert response(conn, 401) =~ "cancelled or denied"
+    assert response(conn, 401) =~ ~s(data-auth-error="denied")
   end
 
   test "logout drops the session", %{conn: conn} do

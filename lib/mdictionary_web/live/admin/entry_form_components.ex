@@ -419,7 +419,19 @@ defmodule MdictionaryWeb.Admin.EntryFormComponents do
         <div :if={p.ipa} class="mn-card-meta">
           <span class="mn-upright">{p.ipa}</span>
         </div>
-        <div :if={p.audio_url} class="mn-card-body mn-latin">{p.audio_url}</div>
+        <div :if={p.audio_url} class="mn-admin-actions">
+          <button
+            id={"admin-audio-btn-#{p.id}"}
+            type="button"
+            class="pub-audio-btn"
+            phx-hook="MnAudioPlayer"
+            data-audio-src={p.audio_url}
+            data-label-play="ᠰᠣᠨᠣᠰᠬᠤ"
+            data-label-stop="ᠵᠣᠭᠰᠣᠭᠠᠬᠤ"
+          >
+            ᠰᠣᠨᠣᠰᠬᠤ
+          </button>
+        </div>
         <div :if={p.notes} class="mn-card-body">{p.notes}</div>
         <div class="mn-card-meta">
           <.mn_status_badge status={p.review_status} kind={:review} />
@@ -654,12 +666,16 @@ defmodule MdictionaryWeb.Admin.EntryFormComponents do
 
       <div :for={rel <- @relations} class="mn-entry-card">
         <% peer = relation_peer(rel, @entry.id) %>
-        <div class="mn-card-head">{MnLabels.relation_type(rel.relation_type)}</div>
+        <div class="mn-card-head">{peer_lemma(peer) || (peer && peer.entry_code) || "—"}</div>
         <div class="mn-card-meta">
-          <span class="mn-upright">{peer && peer.entry_code}</span>
+          <span class="mn-badge">{MnLabels.relation_type(rel.relation_type)}</span>
+          <span :if={peer} class="mn-upright">{peer.entry_code}</span>
           <.mn_status_badge status={rel.review_status} kind={:review} />
         </div>
         <div class="mn-admin-actions">
+          <.link :if={peer} navigate={~p"/admin/entries/#{peer.id}"} class="mn-btn">
+            ᠨᠡᠭᠡᠭᠡᠬᠦ
+          </.link>
           <button
             :if={rel.review_status != "approved"}
             type="button"
@@ -760,6 +776,15 @@ defmodule MdictionaryWeb.Admin.EntryFormComponents do
 
   defp relation_peer(rel, current_entry_id) do
     if rel.source_entry_id == current_entry_id, do: rel.target_entry, else: rel.source_entry
+  end
+
+  defp peer_lemma(nil), do: nil
+
+  defp peer_lemma(entry) do
+    case Mdictionary.Lexicon.primary_lemma(entry) do
+      %{lemma_text: text} when is_binary(text) and text != "" -> text
+      _ -> nil
+    end
   end
 
   defp sense_options(definitions) do

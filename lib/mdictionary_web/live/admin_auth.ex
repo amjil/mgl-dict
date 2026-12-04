@@ -43,8 +43,7 @@ defmodule MdictionaryWeb.AdminAuth do
 
       {:error, :forbidden} ->
         conn
-        |> put_status(:forbidden)
-        |> Phoenix.Controller.text("Forbidden: missing required scope #{required_scope}")
+        |> render_status_page(403, :forbidden, "ᠵᠠᠰᠠᠭᠤᠷᠢ ᠳᠤ ᠨᠡᠪᠲᠡᠷᠡᠬᠦ ᠡᠷᠬᠡ ᠬᠦᠷᠦᠯᠴᠡᠬᠦ ᠦᠭᠡᠢ")
         |> halt()
     end
   end
@@ -109,10 +108,52 @@ defmodule MdictionaryWeb.AdminAuth do
 
       _ ->
         conn
-        |> put_status(:unauthorized)
-        |> Phoenix.Controller.text("Unauthorized: admin sign-in required")
+        |> render_status_page(401, :unauthorized, "ᠵᠠᠰᠠᠭᠤᠷᠢ ᠳᠤ ᠨᠡᠪᠲᠡᠷᠡᠬᠦ ᠬᠡᠷᠡᠭᠲᠡᠢ")
         |> halt()
     end
+  end
+
+  @doc "Renders a standalone vertical-lr Traditional Mongolian auth/status page."
+  def render_status_page(conn, status, code, message, opts \\ []) do
+    show_login? = Keyword.get(opts, :show_login?, false)
+    safe_msg = message |> Plug.HTML.html_escape()
+    safe_code = code |> to_string() |> Plug.HTML.html_escape()
+
+    login_link =
+      if show_login? do
+        ~s(<a href="/auth/mgl" class="mn-btn mn-btn-primary">Mgl ID ᠢᠶᠡᠷ ᠨᠡᠪᠲᠡᠷᠡᠬᠦ</a>)
+      else
+        ""
+      end
+
+    body = """
+    <!DOCTYPE html>
+    <html lang="mn-Mong">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>ᠮᠣᠩᠭᠣᠯ ᠲᠣᠯᠢ</title>
+        <link rel="stylesheet" href="/assets/css/app.css" />
+      </head>
+      <body class="mn-auth-body">
+        <main class="mn-surface mn-auth-surface" data-auth-error="#{safe_code}">
+          <section class="mn-panel mn-auth-card">
+            <div class="pub-brand-mark" aria-hidden="true">ᠮ</div>
+            <h1 class="mn-h1">ᠮᠣᠩᠭᠣᠯ ᠲᠣᠯᠢ</h1>
+            <p class="mn-auth-msg">#{safe_msg}</p>
+            <div class="mn-admin-actions">
+              #{login_link}
+              <a href="/" class="mn-btn">ᠲᠣᠯᠢ ᠳᠤ ᠪᠤᠴᠠᠬᠤ</a>
+            </div>
+          </section>
+        </main>
+      </body>
+    </html>
+    """
+
+    conn
+    |> put_resp_content_type("text/html")
+    |> send_resp(status, body)
   end
 
   defp redirect_live_unauthorized(socket) do

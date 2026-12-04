@@ -149,7 +149,7 @@ defmodule MdictionaryWeb.Admin.ImportShowLive do
         </div>
 
         <div :if={@batch.stats["error"]} class="mn-quality-box mn-quality-box--warn">
-          <span class="mn-latin">{@batch.stats["error"]}</span>
+          <span>{MnLabels.import_batch_error(@batch.stats["error"])}</span>
         </div>
 
         <div class="mn-admin-actions">
@@ -185,7 +185,7 @@ defmodule MdictionaryWeb.Admin.ImportShowLive do
         <div class="mn-field">
           <label>ᠲᠥᠯᠥᠪ ᠰᠢᠭᠦᠬᠦ</label>
           <.mn_select
-            id="import-record-status-filter"
+            id={"import-record-status-filter-#{@status_filter}"}
             name="status"
             value={@status_filter}
             options={MnLabels.record_status_options()}
@@ -211,8 +211,8 @@ defmodule MdictionaryWeb.Admin.ImportShowLive do
           {r.payload["definition_text"]}
         </div>
 
-        <div :if={r.error_message} class="mn-field-error mn-latin">
-          {r.error_message}
+        <div :if={r.error_message} class="mn-field-error">
+          {MnLabels.import_record_error(r.error_message)}
         </div>
 
         <.link :if={r.entry_id} navigate={~p"/admin/entries/#{r.entry_id}"} class="mn-btn">

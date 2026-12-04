@@ -43,7 +43,8 @@ config :phoenix,
 # Test: allow header-based identity and the open-admin bypass.
 config :mdictionary,
   open_admin: true,
-  trust_header_auth: true
+  trust_header_auth: true,
+  ime_base_url: ""
 
 # Mgl ID is stubbed through Req.Test (see test/support/mgl_id_stub.ex).
 config :mdictionary, Mdictionary.MglId,

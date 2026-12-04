@@ -6,6 +6,7 @@ defmodule Mdictionary.MglId.Discovery do
 
   @cache_ttl_ms :timer.hours(1)
   @required_keys ~w(issuer authorization_endpoint token_endpoint jwks_uri)
+  @endpoint_keys ~w(authorization_endpoint token_endpoint jwks_uri)
 
   def fetch(opts \\ []) do
     key = {:discovery, MglId.issuer()}
@@ -58,11 +59,48 @@ defmodule Mdictionary.MglId.Discovery do
       missing != [] ->
         {:error, {:missing_keys, missing}}
 
-      String.trim_trailing(doc["issuer"], "/") != expected_issuer ->
+      not is_binary(doc["issuer"]) or
+          String.trim_trailing(doc["issuer"], "/") != expected_issuer ->
         {:error, {:issuer_mismatch, doc["issuer"]}}
 
       true ->
-        :ok
+        validate_endpoints(doc, expected_issuer)
     end
   end
+
+  # Endpoints must be http(s) URLs sharing the configured issuer's origin
+  # (scheme, host, port), so a tampered document cannot redirect to other hosts.
+  defp validate_endpoints(doc, expected_issuer) do
+    with {:ok, expected_origin} <- parse_origin(expected_issuer) do
+      Enum.reduce_while(@endpoint_keys, :ok, fn key, :ok ->
+        url = Map.get(doc, key)
+
+        case parse_origin(url) do
+          {:ok, ^expected_origin} -> {:cont, :ok}
+          _ -> {:halt, {:error, {:untrusted_endpoint, key, url}}}
+        end
+      end)
+    else
+      :error -> {:error, {:invalid_issuer_url, expected_issuer}}
+    end
+  end
+
+  defp parse_origin(url) when is_binary(url) do
+    case URI.parse(String.trim(url)) do
+      %URI{scheme: scheme, host: host, port: port}
+      when is_binary(scheme) and is_binary(host) and host != "" ->
+        down_scheme = String.downcase(scheme)
+
+        if down_scheme in ["http", "https"] do
+          {:ok, {down_scheme, String.downcase(host), port}}
+        else
+          :error
+        end
+
+      _ ->
+        :error
+    end
+  end
+
+  defp parse_origin(_), do: :error
 end

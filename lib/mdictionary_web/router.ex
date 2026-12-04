@@ -23,11 +23,13 @@ defmodule MdictionaryWeb.Router do
 
   pipeline :api_admin do
     plug :accepts, ["json"]
+    plug MdictionaryWeb.Plugs.AuthenticateServiceClient
     plug MdictionaryWeb.Plugs.RequireScope, "dictionary:manage"
   end
 
   pipeline :api_review do
     plug :accepts, ["json"]
+    plug MdictionaryWeb.Plugs.AuthenticateServiceClient
     plug MdictionaryWeb.Plugs.RequireScope, "dictionary:review"
   end
 

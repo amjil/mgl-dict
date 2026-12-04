@@ -125,7 +125,8 @@ defmodule MdictionaryWeb.Admin.QualityLive do
           <div class="mn-card-head">{dup.lemma_text}</div>
           <div class="mn-card-meta">
             <span class="mn-badge mn-upright">×{dup.count}</span>
-            <span class="mn-upright">{dup.language_code}/{dup.script_code}</span>
+            <span class="mn-badge">{MnLabels.language_label(dup.language_code)}</span>
+            <span class="mn-badge">{MnLabels.script_label(dup.script_code)}</span>
           </div>
           <div class="mn-admin-actions">
             <.link
@@ -147,7 +148,7 @@ defmodule MdictionaryWeb.Admin.QualityLive do
         <form phx-change="filter_audit" class="mn-field">
           <label>ᠦᠢᠯᠡᠳᠦᠯ ᠰᠢᠭᠦᠬᠦ</label>
           <.mn_select
-            id="audit-action-filter"
+            id={"audit-action-filter-#{@action_filter}"}
             name="action"
             value={@action_filter}
             options={MnLabels.audit_action_options()}

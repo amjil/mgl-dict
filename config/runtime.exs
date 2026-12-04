@@ -21,7 +21,7 @@ if System.get_env("PHX_SERVER") do
 end
 
 config :mdictionary, MdictionaryWeb.Endpoint,
-  http: [port: String.to_integer(System.get_env("PORT", "4000"))]
+  http: [port: String.to_integer(System.get_env("PORT", "4002"))]
 
 if import_upload_dir = System.get_env("IMPORT_UPLOAD_DIR") do
   config :mdictionary, :import_upload_dir, import_upload_dir
@@ -94,6 +94,20 @@ if config_env() == :prod do
       environment variable SECRET_KEY_BASE is missing.
       You can generate one by calling: mix phx.gen.secret
       """
+
+  ime_base_url =
+    case System.get_env("MGL_IME_BASE_URL") do
+      url when is_binary(url) and url != "" ->
+        String.trim(url)
+
+      _ ->
+        raise """
+        environment variable MGL_IME_BASE_URL is missing.
+        For example: https://ime.example.com
+        """
+    end
+
+  config :mdictionary, :ime_base_url, ime_base_url
 
   host = System.get_env("PHX_HOST") || "example.com"
 
