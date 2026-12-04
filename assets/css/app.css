@@ -5,6 +5,7 @@
 @import "../vendor/mgl-common-ui/mgl-common-ui.css";
 @import "../vendor/mgl-web-ime/mgl-web-ime.css";
 @import "./mongolian.css";
+@import "./public_dictionary.css";
 @source "../css";
 @source "../js";
 @source "../../lib/mdictionary_web";

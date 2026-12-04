@@ -29,6 +29,8 @@ defmodule Mdictionary.Lexicon do
   defdelegate primary_lemma(entry), to: Entries
   defdelegate list_published_target_codes(opts \\ []), to: Entries
   defdelegate search_relation_targets(query_text \\ "", opts \\ []), to: Entries
+  defdelegate list_featured_published_entries(opts \\ []), to: Entries
+  defdelegate random_published_entry_id(opts \\ []), to: Entries
 
   ## Review workflow & revisions
   defdelegate submit_for_review(entry, opts \\ []), to: Workflow

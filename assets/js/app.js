@@ -28,6 +28,7 @@ import {initVisualViewport} from "mgl-common-ui"
 import {MongolianScroll, installGlobalMongolianWheelScroll} from "./hooks/mongolian-scroll"
 import {MnSelect} from "./hooks/mn-select"
 import {installGlobalMongolianIme, MglImeToggleHook} from "./hooks/mgl-ime"
+import {MnAudioPlayer, MnCopyButton, MnSearchFocus} from "./hooks/public-dictionary"
 
 initVisualViewport()
 installGlobalMongolianWheelScroll()
@@ -42,6 +43,9 @@ const liveSocket = new LiveSocket("/live", Socket, {
     MongolianScroll,
     MnSelect,
     MglImeToggle: MglImeToggleHook,
+    MnAudioPlayer,
+    MnCopyButton,
+    MnSearchFocus,
   },
 })
 

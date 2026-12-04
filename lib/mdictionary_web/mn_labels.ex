@@ -196,4 +196,21 @@ defmodule MdictionaryWeb.MnLabels do
   def import_error(:invalid_status), do: "ᠣᠳᠣ ᠶᠢᠨ ᠲᠥᠯᠥᠪ ᠲᠦ ᠭᠦᠢᠴᠡᠳᠬᠡᠬᠦ ᠪᠣᠯᠤᠮᠵᠢ ᠦᠭᠡᠢ"
   def import_error(:not_found), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠣᠯᠳᠠᠭᠰᠠᠨ ᠦᠭᠡᠢ"
   def import_error(_), do: "ᠣᠷᠤᠭᠤᠯᠤᠯᠲᠠ ᠠᠮᠵᠢᠯᠲᠠ ᠦᠭᠡᠢ"
+
+  def search_mode_options do
+    [
+      {"ᠪᠦᠭᠦᠳᠡ", "auto"},
+      {"ᠶᠠᠭ", "exact"},
+      {"ᠡᠬᠢᠯᠡᠯ", "prefix"}
+    ]
+  end
+
+  def match_type("exact"), do: "ᠶᠠᠭ ᠲᠣᠬᠢᠷᠠᠭᠰᠠᠨ"
+  def match_type("nfc"), do: "ᠶᠠᠭ ᠲᠣᠬᠢᠷᠠᠭᠰᠠᠨ"
+  def match_type("search_key"), do: "ᠶᠠᠭ ᠲᠣᠬᠢᠷᠠᠭᠰᠠᠨ"
+  def match_type("variant"), do: "ᠪᠢᠴᠢᠯᠭᠡ ᠬᠤᠪᠢᠯᠪᠤᠷᠢ"
+  def match_type("morphology"), do: "ᠦᠭᠡ ᠶᠢᠨ ᠬᠡᠯᠪᠡᠷᠢ"
+  def match_type("prefix"), do: "ᠡᠬᠢᠯᠡᠯ"
+  def match_type("definition"), do: "ᠲᠠᠶᠢᠯᠪᠤᠷᠢ"
+  def match_type(_), do: "—"
 end

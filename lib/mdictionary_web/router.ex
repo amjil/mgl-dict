@@ -34,7 +34,10 @@ defmodule MdictionaryWeb.Router do
   scope "/", MdictionaryWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live_session :public do
+      live "/", Public.DictionaryLive, :index
+      live "/entries/:id", Public.DictionaryLive, :show
+    end
 
     # Admin sign-in with Mgl ID (OIDC Authorization Code + PKCE)
     get "/auth/mgl", MglAuthController, :start

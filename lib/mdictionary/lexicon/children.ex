@@ -55,7 +55,7 @@ defmodule Mdictionary.Lexicon.Children do
           where:
             s.status == "published" and is_nil(s.deleted_at) and
               t.status == "published" and is_nil(t.deleted_at),
-          preload: [:target_entry, :source_entry]
+          preload: [target_entry: :lemmas, source_entry: :lemmas]
         )
 
       query = if type, do: where(query, [r], r.relation_type == ^type), else: query

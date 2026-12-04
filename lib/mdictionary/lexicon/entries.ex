@@ -399,6 +399,55 @@ defmodule Mdictionary.Lexicon.Entries do
     |> Repo.all()
   end
 
+  @doc "Lists published entries for the public dictionary discovery showcase."
+  def list_featured_published_entries(opts \\ []) do
+    limit = opts |> Keyword.get(:limit, 12) |> min(50) |> max(1)
+
+    published_defs =
+      from(d in Definition,
+        where: d.status == "published",
+        order_by: [asc: d.sense_number],
+        preload: [:part_of_speech]
+      )
+
+    from(e in Entry,
+      where: e.status == "published" and is_nil(e.deleted_at),
+      order_by: [desc: e.is_verified, desc: e.published_at, desc: e.inserted_at, asc: e.id],
+      limit: ^limit
+    )
+    |> preload([:lemmas, definitions: ^published_defs])
+    |> Repo.all()
+  end
+
+  @doc "Returns a random published entry UUID using indexed offset sampling."
+  def random_published_entry_id(opts \\ []) do
+    exclude_id = Keyword.get(opts, :exclude_id)
+
+    base =
+      from(e in Entry, where: e.status == "published" and is_nil(e.deleted_at))
+      |> then(fn q ->
+        case Validators.cast_uuid(exclude_id) do
+          {:ok, uuid} -> where(q, [e], e.id != ^uuid)
+          :error -> q
+        end
+      end)
+
+    case Repo.aggregate(base, :count) do
+      0 ->
+        nil
+
+      total ->
+        offset = :rand.uniform(total) - 1
+
+        base
+        |> order_by([e], asc: e.id)
+        |> offset(^offset)
+        |> limit(1)
+        |> select([e], e.id)
+        |> Repo.one()
+    end
+  end
+
   ## Private helpers
 
   defp maybe_filter_entry_status(query, status) when is_binary(status) do
